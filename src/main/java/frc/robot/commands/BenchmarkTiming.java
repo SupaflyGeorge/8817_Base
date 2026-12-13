@@ -95,7 +95,23 @@ final class BenchmarkTiming {
     return timestamps[timestamps.length - 1];
   }
 
-  SwerveSample sample(double time) {
+  // Invert each constant-rate-derivative interval to map Choreo event times to the new clock.
+  double eventTime(double sourceSeconds) {
+    if (!(sourceSeconds >= 0 && sourceSeconds <= path.getTotalTime())) {
+      throw new IllegalArgumentException("Event outside " + path.name());
+    }
+    var nodes = path.samples();
+    int i = 0;
+    while (i + 2 < nodes.size() && nodes.get(i + 1).t < sourceSeconds) i++;
+    double ds = sourceSeconds - nodes.get(i).t;
+    double dot = (rates[i + 1] - rates[i]) / (timestamps[i + 1] - timestamps[i]);
+    double endRate = Math.sqrt(rates[i] * rates[i] + 2 * dot * ds);
+    return timestamps[i] + 2 * ds / (rates[i] + endRate);
+  }
+
+  private record Playback(double time, double source, double rate, double dot) {}
+
+  private Playback playback(double time) {
     double t = Math.max(0, Math.min(time, duration()));
     int index = Arrays.binarySearch(timestamps, t);
     int i = Math.min(index >= 0 ? index : -index - 2, timestamps.length - 2);
@@ -103,7 +119,19 @@ final class BenchmarkTiming {
     double dot = (rates[i + 1] - rates[i]) / (timestamps[i + 1] - timestamps[i]);
     double r = rates[i] + dot * dt;
     double source = path.samples().get(i).t + (rates[i] + r) * dt / 2;
-    var s = path.sampleAt(source, false).orElseThrow();
+    return new Playback(t, source, r, dot);
+  }
+
+  double sourceTime(double time) {
+    return playback(time).source();
+  }
+
+  SwerveSample sample(double time) {
+    var state = playback(time);
+    double t = state.time();
+    double r = state.rate();
+    double dot = state.dot();
+    var s = path.sampleAt(state.source(), false).orElseThrow();
     // These fixtures have zero force arrays. The follower consumes pose and velocity.
     return new SwerveSample(t, s.x, s.y, s.heading, s.vx * r, s.vy * r, s.omega * r,
         s.ax * r * r + s.vx * dot, s.ay * r * r + s.vy * dot, s.alpha * r * r + s.omega * dot,

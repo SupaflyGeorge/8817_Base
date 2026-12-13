@@ -35,7 +35,10 @@ def generate(segment, duration):
         row.update(fx=[0]*4, fy=[0]*4)
         rows.append(json.dumps(row, separators=(",", ":")))
     name = "Bench" + segment
-    data = {"name": name, "version": 3, "events": [],
+    events = []
+    if segment == "Straight":
+        events.append({"name": "OutboundMidpoint", "from": {"targetTimestamp": 0.6, "offset": {"val": 0.0}}})
+    data = {"name": name, "version": 3, "events": events,
             "trajectory": {"sampleType": "Swerve", "splits": [0], "samples": "ROWS"}}
     (OUT / (name + ".traj")).write_bytes(
         (json.dumps(data).replace('"ROWS"', '[\n' + ',\n'.join(rows) + '\n]') + '\n').encode())
