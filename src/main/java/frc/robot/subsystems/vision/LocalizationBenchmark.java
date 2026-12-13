@@ -102,6 +102,7 @@ public final class LocalizationBenchmark extends Command {
           positions(-1), sim.pose()));
     }
     Logger.recordOutput(ROOT + "Status", "Running");
+    Logger.recordOutput(ROOT + "StartPose", sim.pose());
   }
 
   // Reversing translation, strafe and simultaneous translation/rotation. No pose feedback.
@@ -195,6 +196,7 @@ public final class LocalizationBenchmark extends Command {
         Logger.recordOutput(key + "Frames/" + mounts[j].name(), trials[i].used[j]);
       }
     }
+    Logger.recordOutput(ROOT + "Phase", "Done");
     Logger.recordOutput(ROOT + "Status", "Complete");
   }
 }

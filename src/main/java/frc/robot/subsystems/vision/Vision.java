@@ -2,7 +2,10 @@ package frc.robot.subsystems.vision;
 
 import static frc.robot.subsystems.vision.VisionConstants.*;
 
+import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.VecBuilder;
+import edu.wpi.first.math.numbers.N1;
+import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
@@ -49,8 +52,7 @@ public final class Vision extends SubsystemBase {
     return inputs[camera];
   }
 
-  static edu.wpi.first.math.Matrix<edu.wpi.first.math.numbers.N3, edu.wpi.first.math.numbers.N1>
-      deviations(PoseObservation o) {
+  static Matrix<N3, N1> deviations(PoseObservation o) {
     double scale = VisionFilter.scale(o);
     double xy = 0.03 * scale;
     return VecBuilder.fill(xy, xy, o.tagCount() > 1 ? 0.06 * scale : 1e6);
