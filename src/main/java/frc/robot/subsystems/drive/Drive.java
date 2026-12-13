@@ -61,9 +61,9 @@ public class Drive extends SubsystemBase {
               Math.hypot(TunerConstants.BackRight.LocationX, TunerConstants.BackRight.LocationY)));
 
   // PathPlanner config constants
-  private static final double ROBOT_MASS_KG = 74.088;
-  private static final double ROBOT_MOI = 6.883;
-  private static final double WHEEL_COF = 1.2;
+  private static final double ROBOT_MASS_KG = RobotPhysics.MASS_KG;
+  private static final double ROBOT_MOI = RobotPhysics.YAW_INERTIA_KG_M2;
+  private static final double WHEEL_COF = RobotPhysics.WHEEL_COF;
   private static final RobotConfig PP_CONFIG =
       new RobotConfig(
           ROBOT_MASS_KG,
