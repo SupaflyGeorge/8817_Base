@@ -30,10 +30,10 @@ final class TrajectoryDemand {
 
   // Columns are COM acceleration, wheel speed, steering rate, contact force, current, voltage.
   static double[] demand(SwerveSample s, double rate) {
-    return demand(s, rate, 0);
+    return demand(s, rate, 0, 0.05);
   }
 
-  static double[] demand(SwerveSample s, double rate, double rateDot) {
+  static double[] demand(SwerveSample s, double rate, double rateDot, double steeringThreshold) {
     double c = Math.cos(s.heading);
     double h = Math.sin(s.heading);
     double vx = (c * s.vx + h * s.vy) * rate;
@@ -55,7 +55,7 @@ final class TrajectoryDemand {
       // Derivative in the rotating chassis frame.
       double du = ax + w * vy - alpha * y;
       double dv = ay - w * vx + alpha * x;
-      double steer = speed < 0.05 ? 0 : Math.abs(u * dv - v * du) / (speed * speed);
+      double steer = speed < steeringThreshold ? 0 : Math.abs(u * dv - v * du) / (speed * speed);
       // Equal translation shares plus a tangential yaw couple on a symmetric chassis.
       double fx = RobotPhysics.MASS_KG * ax / 4 - momentScale * y;
       double fy = RobotPhysics.MASS_KG * ay / 4 + momentScale * x;

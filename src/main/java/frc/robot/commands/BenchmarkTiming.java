@@ -8,8 +8,10 @@ import java.util.Locale;
 /** Minimum-time path through a discrete playback-rate grid for the four rest-to-rest SIM legs. */
 final class BenchmarkTiming {
   private static final int LEVELS = 45;
-  private static final int CHECKS = 8;
-  private static final double MARGIN = 0.96;
+  private static final int CHECKS = 40;
+  private static final double MARGIN = 0.75;
+  // Leave yaw correction authority during simultaneous translation and rotation.
+  private static final double MAX_YAW_RATE = 1.9;
   private final Trajectory<SwerveSample> path;
   private final double[] timestamps;
   private final double[] rates;
@@ -29,7 +31,8 @@ final class BenchmarkTiming {
     double delta = end * end - start * start;
     for (int j = 0; j <= CHECKS; j++) {
       double speed = Math.sqrt(start * start + delta * j / CHECKS);
-      var values = TrajectoryDemand.demand(points[j], speed, delta / (2 * span));
+      if (Math.abs(points[j].omega * speed) > MAX_YAW_RATE) return false;
+      var values = TrajectoryDemand.demand(points[j], speed, delta / (2 * span), 0.045);
       for (int i = 0; i < values.length; i++) {
         if (!(values[i] <= MARGIN * TrajectoryDemand.Model.LIMITS[i])) return false;
       }
