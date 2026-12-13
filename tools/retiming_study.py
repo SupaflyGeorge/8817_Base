@@ -8,7 +8,7 @@ from benchmark_trials import OUT, limits, run
 
 MODES = ("CONTROL", "LIMITED", "LIMITED+FF", "REFINED", "REFINED+FF")
 LEGS = ("BenchStraight", "BenchSCurve", "BenchRotate", "BenchEight")
-SEEDS = range(17000, 17030)
+SEEDS = range(17100, 17130)
 
 
 def settings(seed):
@@ -60,6 +60,12 @@ def summarize():
               f"limits={sum(map(limits, rows))} joint={sum(passed(r) and limits(r) for r in rows)} "
               f"rotateMiss={sum(y >= 2 for y in yaw)} yawP95={p95(yaw):.3f} yawMax={max(yaw):.3f} "
               f"brownoutRuns={sum(r['brownouts'] > 0 for r in rows)}")
+        for seed in SEEDS:
+            miss = data[mode, seed]
+            if miss["BenchRotateYawDeg"] >= 2:
+                print("YAW", mode, seed, "final", miss["BenchRotateYawDeg"],
+                      "estimatorError", miss["BenchRotateFinalEstimateYawErrorDeg"],
+                      "holdPeak", miss["BenchRotateHoldYawPeakDeg"])
         worst = max(SEEDS, key=lambda s: data[mode, s]["BenchEightRmsM"])
         r = data[mode, worst]
         print(f"EIGHT {mode} seed={worst} rms={r['BenchEightRmsM']:.4f} peak={r['BenchEightPeakM']:.4f} "

@@ -30,8 +30,10 @@ final class FeedforwardMetrics {
 
   // Diagnostics only. Truth, measured speeds and supply saturation never feed the follower.
   void observe(String leg, double truth, double estimate, double t, double duration,
-      Pose2d actual, Pose2d target, MapleDriveSim sim) {
+      Pose2d actual, Pose2d target, Pose2d estimated, MapleDriveSim sim) {
     if (t > duration) {
+      report.put(leg + "FinalEstimateYawErrorDeg",
+          Math.abs(actual.getRotation().minus(estimated.getRotation()).getDegrees()));
       report.merge(leg + "HoldYawPeakDeg",
           Math.abs(actual.getRotation().minus(target.getRotation()).getDegrees()), Math::max);
     } else if (truth > report.getOrDefault(leg + "PeakM", -1.0)) {

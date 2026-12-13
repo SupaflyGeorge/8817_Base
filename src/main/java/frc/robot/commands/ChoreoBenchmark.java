@@ -118,11 +118,13 @@ public final class ChoreoBenchmark extends Command {
   }
 
   /** Ramp heading feedback through the last 200 ms. Suppress tiny hold corrections only at rest. */
-  static void refine(ChassisSpeeds request, Pose2d estimate, Pose2d goal, double sinceEnd) {
+  static void refine(ChassisSpeeds request, Pose2d estimate, Pose2d goal, double sinceEnd, double alpha) {
     double error = goal.getRotation().minus(estimate.getRotation()).getRadians();
     double blend = MathUtil.clamp(1 + sinceEnd / 0.20, 0, 1);
+    // Lead the angular velocity by two control ticks during motion. No feedforward in hold.
+    double lead = sinceEnd < 0 ? MathUtil.clamp(0.04 * alpha, -0.15, 0.15) : 0;
     request.omegaRadiansPerSecond =
-        MathUtil.clamp(request.omegaRadiansPerSecond + 4 * blend * error, -5, 5);
+        MathUtil.clamp(request.omegaRadiansPerSecond + lead + 4 * blend * error, -5, 5);
     if (sinceEnd >= 0) {
       if (distance(estimate, goal) < 0.012) {
         request.vxMetersPerSecond = 0;
@@ -200,9 +202,9 @@ public final class ChoreoBenchmark extends Command {
     Logger.recordOutput(ROOT + "EstimatedErrorMeters", estimatedError);
     var request = follow(estimated, ref);
     if (refined) {
-      refine(request, estimated, target, t - duration);
+      refine(request, estimated, target, t - duration, ref.alpha);
     }
-    metrics.observe(path.name(), truthError, estimatedError, t, duration, actual, target, sim);
+    metrics.observe(path.name(), truthError, estimatedError, t, duration, actual, target, estimated, sim);
     metrics.read(sim, actual, target, truthError, t, duration, samples == 0);
     metrics.direction(ref.vx, ref.vy);
     if (constrained) drive.runConstrained(request, limiter, scale);
