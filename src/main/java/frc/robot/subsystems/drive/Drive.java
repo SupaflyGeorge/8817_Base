@@ -246,14 +246,9 @@ public class Drive extends SubsystemBase {
 
   public void runConstrained(ChassisSpeeds request, SwerveLimiter limiter) {
     Logger.recordOutput("SwerveChassisSpeeds/Requested", request);
-    var next = limiter.generate(request, edu.wpi.first.wpilibj.RobotController.getBatteryVoltage());
-    var states = new SwerveModuleState[4];
-    for (int i = 0; i < states.length; i++) {
-      var s = next.moduleStates()[i];
-      // Cosine compensation mutates its argument. Keep generator history intact.
-      states[i] = new SwerveModuleState(s.speedMetersPerSecond, s.angle);
-    }
-    applyStates(next.robotRelativeSpeeds(), states, true);
+    var next = limiter.generate(request, edu.wpi.first.wpilibj.RobotController.getBatteryVoltage(),
+        getModuleStates());
+    applyStates(next.robotRelativeSpeeds(), next.moduleStates(), true);
   }
 
   private SwerveModuleState[] lastTargets;

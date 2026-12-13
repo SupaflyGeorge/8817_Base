@@ -3,6 +3,8 @@ package frc.robot.subsystems.drive;
 import com.pathplanner.lib.util.DriveFeedforwards;
 import com.pathplanner.lib.util.swerve.SwerveSetpoint;
 import com.pathplanner.lib.util.swerve.SwerveSetpointGenerator;
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
@@ -17,17 +19,38 @@ public final class SwerveLimiter {
       0.75 * DCMotor.getKrakenX44Foc(1).freeSpeedRadPerSec / TunerConstants.FrontLeft.SteerMotorGearRatio;
   private final SwerveSetpointGenerator generator = new SwerveSetpointGenerator(
       Drive.configForCurrent(ModuleIOSim.DRIVE_LIMIT_AMPS), STEER_RAD_PER_SEC);
+  private final SwerveDriveKinematics kinematics =
+      new SwerveDriveKinematics(Drive.getModuleTranslations());
+  static final double MAX_STEP = RobotPhysics.WHEEL_COF * 9.80665 * DT;
   private SwerveSetpoint previous;
 
   SwerveLimiter(SwerveModuleState[] measured) {
-    var kinematics = new SwerveDriveKinematics(Drive.getModuleTranslations());
     previous = new SwerveSetpoint(kinematics.toChassisSpeeds(measured), measured,
         DriveFeedforwards.zeros(measured.length));
   }
 
-  SwerveSetpoint generate(ChassisSpeeds request, double voltage) {
-    // PathPlanner discretizes internally. Feedforwards are intentionally excluded from this A/B.
-    previous = generator.generateSetpoint(previous, request, null, DT, voltage);
+  SwerveSetpoint generate(ChassisSpeeds request, double voltage, SwerveModuleState[] measured) {
+    // Pass continuous robot-relative speeds. PathPlanner discretizes internally.
+    var candidate = generator.generateSetpoint(previous, request, null, DT, voltage);
+    var states = new SwerveModuleState[measured.length];
+    double maxAngle = STEER_RAD_PER_SEC * DT;
+    for (int i = 0; i < states.length; i++) {
+      var before = previous.moduleStates()[i];
+      var desired = candidate.moduleStates()[i];
+      // Guard the final angular step, including near-zero wheel speeds and angle wrap.
+      double delta = desired.angle.minus(before.angle).getRadians();
+      Rotation2d angle = before.angle.plus(Rotation2d.fromRadians(
+          MathUtil.clamp(delta, -maxAngle, maxAngle)));
+      // Project onto the scheduled direction, then compensate measured steering lag once.
+      double aligned = desired.speedMetersPerSecond * angle.minus(desired.angle).getCos()
+          * Math.max(0, angle.minus(measured[i].angle).getCos());
+      double speed = before.speedMetersPerSecond + MathUtil.clamp(
+          aligned - before.speedMetersPerSecond, -MAX_STEP, MAX_STEP);
+      states[i] = new SwerveModuleState(speed, angle);
+    }
+    // Carry forward exactly the targets sent to IO. Feedforward is outside this experiment.
+    previous = new SwerveSetpoint(kinematics.toChassisSpeeds(states), states,
+        DriveFeedforwards.zeros(states.length));
     return previous;
   }
 }
