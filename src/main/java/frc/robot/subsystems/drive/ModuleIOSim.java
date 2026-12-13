@@ -28,6 +28,19 @@ public class ModuleIOSim implements ModuleIO {
       TunerConstants.FrontLeft.DriveMotorGearRatio / DCMotor.getKrakenX60Foc(1).KvRadPerSecPerVolt;
 
   private final Supplier<double[]> timestamps;
+  private double supplyCap = Double.POSITIVE_INFINITY;
+  private double requested, accelerationVolts, velocityVolts, feedbackVolts, targetMps;
+
+  void setSupplyCap(double cap) { supplyCap = cap; }
+
+  double[] telemetry() {
+    double supply = Math.min(supplyCap, edu.wpi.first.wpilibj.RobotController.getBatteryVoltage());
+    return new double[] {targetMps, velocityVolts, feedbackVolts, accelerationVolts, requested,
+        module.getDriveMotorAppliedVoltage().in(Volts), module.getDriveMotorStatorCurrent().in(Amps),
+        Math.abs(requested) >= supply ? 1 : 0,
+        module.getDriveWheelFinalSpeed().in(RadiansPerSecond) * TunerConstants.FrontLeft.WheelRadius,
+        Math.abs(module.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond))};
+  }
 
   public ModuleIOSim(SwerveModuleSimulation module, Supplier<double[]> timestamps) {
     this.timestamps = timestamps;
@@ -66,19 +79,33 @@ public class ModuleIOSim implements ModuleIO {
 
   @Override
   public void setDriveOpenLoop(double volts) {
-    driveMotor.requestVoltage(Volts.of(volts));
+    requested = volts;
+    driveMotor.requestVoltage(Volts.of(edu.wpi.first.math.MathUtil.clamp(volts, -supplyCap, supplyCap)));
   }
 
   @Override
   public void setTurnOpenLoop(double volts) {
     turn.reset();
-    turnMotor.requestVoltage(Volts.of(volts));
+    turnMotor.requestVoltage(Volts.of(edu.wpi.first.math.MathUtil.clamp(volts, -supplyCap, supplyCap)));
   }
 
   @Override
   public void setDriveVelocity(double target) {
+    setDriveVelocity(target, 0);
+  }
+
+  @Override
+  public void setDriveVelocity(double target, double extraVolts) {
     double error = target - module.getDriveWheelFinalSpeed().in(RadiansPerSecond);
-    setDriveOpenLoop(driveKv * target + 0.05 * error);
+    targetMps = target * TunerConstants.FrontLeft.WheelRadius;
+    velocityVolts = driveKv * target;
+    feedbackVolts = 0.05 * error;
+    accelerationVolts = extraVolts;
+    // MapleSim enforces current limits and sag. Limit extra output at the available rail too.
+    requested = velocityVolts + feedbackVolts + extraVolts;
+    double rail = Math.min(supplyCap, edu.wpi.first.wpilibj.RobotController.getBatteryVoltage());
+    double cap = extraVolts == 0 ? supplyCap : rail;
+    driveMotor.requestVoltage(Volts.of(edu.wpi.first.math.MathUtil.clamp(requested, -cap, cap)));
   }
 
   @Override

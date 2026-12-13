@@ -1,0 +1,64 @@
+name: Setpoint study
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/benchmark_trials.py'
+      - '.github/workflows/setpoint-study.yml'
+permissions:
+  contents: read
+jobs:
+  select:
+    outputs:
+      scale: ${{ steps.gain.outputs.scale }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: bash gradlew benchmarkClasspath
+      - id: gain
+        run: python3 tools/benchmark_trials.py --phase select
+      - uses: actions/upload-artifact@v4
+        with:
+          name: selection
+          path: build/benchmark/gain.csv
+  validation:
+    needs: select
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: bash gradlew benchmarkClasspath
+      - run: python3 tools/benchmark_trials.py --phase validate --scale ${{ needs.select.outputs.scale }} --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-${{ matrix.shard }}
+          path: build/benchmark/validation*.csv
+  analysis:
+    needs: validation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: build/benchmark
+          merge-multiple: true
+      - run: python3 tools/benchmark_analysis.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setpoint-study
+          path: build/benchmark/*.csv

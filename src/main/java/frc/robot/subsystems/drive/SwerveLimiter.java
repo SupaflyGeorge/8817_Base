@@ -23,6 +23,7 @@ public final class SwerveLimiter {
       new SwerveDriveKinematics(Drive.getModuleTranslations());
   public static final double MAX_STEP = RobotPhysics.WHEEL_COF * 9.80665 * DT;
   private SwerveSetpoint previous;
+  final AccelerationFeedforward.History history = new AccelerationFeedforward.History();
 
   SwerveLimiter(SwerveModuleState[] measured) {
     previous = new SwerveSetpoint(kinematics.toChassisSpeeds(measured), measured,
@@ -48,7 +49,7 @@ public final class SwerveLimiter {
           aligned - before.speedMetersPerSecond, -MAX_STEP, MAX_STEP);
       states[i] = new SwerveModuleState(speed, angle);
     }
-    // Carry forward exactly the targets sent to IO. Feedforward is outside this experiment.
+    // Carry forward exactly the targets sent to IO. Compute acceleration from these states downstream.
     previous = new SwerveSetpoint(kinematics.toChassisSpeeds(states), states,
         DriveFeedforwards.zeros(states.length));
     return previous;

@@ -31,11 +31,15 @@ public final class MapleDriveSim implements GyroIO {
   }
 
   public MapleDriveSim(Pose2d start) {
+    this(start, RobotPhysics.MASS_KG, RobotPhysics.WHEEL_COF);
+  }
+
+  public MapleDriveSim(Pose2d start, double mass, double friction) {
     // With the X44, 26.09:1 reduction and 0.004 kg m^2 inertia, a 4 ms
     // explicit motor step is unstable. Use 1 ms before creating any arena objects.
     SimulatedArena.overrideSimulationTimings(Milliseconds.of(20), 20);
     arena = SimulatedArena.getInstance();
-    model = MapleDriveModel.create(start);
+    model = new SwerveDriveSimulation(MapleDriveModel.config(mass, friction), start);
     arena.addDriveTrainSimulation(model);
     model.getGyroSimulation().setRotation(start.getRotation());
     for (int i = 0; i < modules.length; i++) {
@@ -62,6 +66,14 @@ public final class MapleDriveSim implements GyroIO {
 
   public void resetBaseline() {
     baseline.resetPosition(model.getGyroSimulation().getGyroReading(), positions(), pose());
+  }
+
+  public void setSupplyCap(double volts) {
+    for (var module : modules) module.setSupplyCap(volts);
+  }
+
+  public double[] telemetry(int index) {
+    return modules[index].telemetry();
   }
 
   public ModuleIO module(int index) {

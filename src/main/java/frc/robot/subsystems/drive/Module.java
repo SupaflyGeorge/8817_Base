@@ -81,8 +81,11 @@ public class Module {
 
   /** Generated states already select a continuous steering branch. Preserve that angle. */
   void runOrientedSetpoint(SwerveModuleState state) {
-    // Apply setpoints
-    io.setDriveVelocity(state.speedMetersPerSecond / constants.WheelRadius);
+    runOrientedSetpoint(state, 0.0);
+  }
+
+  void runOrientedSetpoint(SwerveModuleState state, double volts) {
+    io.setDriveVelocity(state.speedMetersPerSecond / constants.WheelRadius, volts);
     io.setTurnPosition(state.angle);
   }
 

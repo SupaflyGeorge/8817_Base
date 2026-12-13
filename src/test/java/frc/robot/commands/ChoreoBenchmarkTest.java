@@ -18,6 +18,10 @@ class ChoreoBenchmarkTest {
   }
 
   static void runBenchmark(boolean constrained) {
+    runBenchmark(constrained, 0);
+  }
+
+  static void runBenchmark(boolean constrained, double scale) {
     assertTrue(HAL.initialize(500, 0));
     SimHooks.pauseTiming();
     try {
@@ -39,7 +43,7 @@ class ChoreoBenchmarkTest {
       DriverStationSim.notifyNewData();
       DriverStation.refreshData();
       assertTrue(DriverStation.isAutonomousEnabled());
-      var auto = new ChoreoBenchmark(drive, sim, constrained);
+      var auto = new ChoreoBenchmark(drive, sim, constrained, scale);
       auto.initialize();
       for (int i = 0; i < 750 && !auto.isFinished(); i++) {
         drive.periodic();

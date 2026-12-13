@@ -14,6 +14,10 @@ public final class MapleDriveModel {
   private MapleDriveModel() {}
 
   static DriveTrainSimulationConfig config() {
+    return config(RobotPhysics.MASS_KG, RobotPhysics.WHEEL_COF);
+  }
+
+  static DriveTrainSimulationConfig config(double mass, double friction) {
     var module = TunerConstants.FrontLeft;
     var modules =
         new SwerveModuleSimulationConfig(
@@ -25,10 +29,10 @@ public final class MapleDriveModel {
             Volts.of(module.SteerFrictionVoltage),
             Meters.of(module.WheelRadius),
             KilogramSquareMeters.of(module.SteerInertia),
-            RobotPhysics.WHEEL_COF);
+            friction);
 
     return DriveTrainSimulationConfig.Default()
-        .withRobotMass(Kilograms.of(RobotPhysics.MASS_KG))
+        .withRobotMass(Kilograms.of(mass))
         .withBumperSize(Meters.of(RobotPhysics.LENGTH_X_METERS), Meters.of(RobotPhysics.WIDTH_Y_METERS))
         .withCustomModuleTranslations(Drive.getModuleTranslations())
         .withSwerveModule(modules);

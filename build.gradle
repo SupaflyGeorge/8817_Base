@@ -219,3 +219,14 @@ spotless {
         endWithNewline()
     }
 }
+
+// Export an argument file for isolated benchmark JVMs without changing ordinary test runs.
+tasks.register('benchmarkClasspath') {
+    dependsOn testClasses, extractReleaseNative
+    doLast {
+        def dir = layout.buildDirectory.dir('benchmark').get().asFile
+        dir.mkdirs()
+        def cp = sourceSets.test.runtimeClasspath.asPath.replace('\\', '/')
+        new File(dir, 'java.args').text = "-cp\n\"" + cp + "\"\n"
+    }
+}
