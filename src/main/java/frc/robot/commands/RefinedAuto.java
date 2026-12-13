@@ -9,6 +9,8 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.drive.AccelerationFeedforward;
 import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.IntakeIOSim;
 import frc.robot.subsystems.drive.MapleDriveSim;
 import frc.robot.subsystems.drive.SwerveLimiter;
 import frc.robot.subsystems.vision.VisionConstants;
@@ -56,12 +58,14 @@ public final class RefinedAuto extends Command {
     return List.copyOf(legs);
   }
 
-  public static void addChoices(LoggedDashboardChooser<Command> chooser, Drive drive, MapleDriveSim sim) {
+  public static void addChoices(LoggedDashboardChooser<Command> chooser, Drive drive, MapleDriveSim sim,
+      Intake intake, IntakeIOSim practice) {
     try {
       var all = prepare(ChoreoBenchmark.ROUTES);
       Consumer<String> event = name -> System.out.println("SIM Choreo marker " + name);
       chooser.addOption("SIM - Refined Out and Back", new RefinedAuto(drive, sim, all.subList(0, 2), event));
       chooser.addOption("SIM - Refined Full Course", new RefinedAuto(drive, sim, all, event));
+      chooser.addOption("SIM - Intake Pickup", pickup(drive, sim, all, intake, practice));
     } catch (RuntimeException ex) {
       DriverStation.reportError("Refined autos unavailable - " + ex.getMessage(), false);
     }
@@ -95,6 +99,21 @@ public final class RefinedAuto extends Command {
     this.legs = List.copyOf(legs);
     this.event = event;
     addRequirements(drive);
+  }
+
+  static Command pickup(Drive drive, MapleDriveSim sim, List<Leg> all,
+      Intake intake, IntakeIOSim practice) {
+    var route = new RefinedAuto(drive, sim, all.subList(0, 2), name -> {
+      if (name.equals("OutboundMidpoint")) intake.set(Intake.Mode.COLLECT);
+    });
+    route.addRequirements(intake);
+    return route.beforeStarting(() -> {
+      intake.set(Intake.Mode.STOW);
+      boolean red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
+          == DriverStation.Alliance.Red;
+      var origin = all.get(0).poses()[0];
+      practice.stage(red ? flip(origin) : origin);
+    }).finallyDo(interrupted -> intake.set(Intake.Mode.STOW));
   }
 
   private Pose2d start() {

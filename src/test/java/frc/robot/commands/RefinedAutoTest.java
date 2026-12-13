@@ -10,6 +10,8 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.simulation.DriverStationSim;
 import edu.wpi.first.wpilibj.simulation.SimHooks;
 import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.IntakeIOSim;
 import frc.robot.subsystems.drive.MapleDriveSim;
 import frc.robot.subsystems.vision.Vision;
 import java.util.ArrayList;
@@ -23,6 +25,10 @@ class RefinedAutoTest {
   }
 
   static void run(boolean red, int length) {
+    run(red, length, false);
+  }
+
+  static void run(boolean red, int length, boolean pickup) {
     assertTrue(HAL.initialize(500, 0));
     SimHooks.pauseTiming();
     try {
@@ -62,23 +68,33 @@ class RefinedAutoTest {
       DriverStationSim.notifyNewData();
       DriverStation.refreshData();
       var events = new ArrayList<String>();
-      var auto = new RefinedAuto(drive, sim, legs, events::add);
+      var practice = new IntakeIOSim(sim::pose);
+      var intake = new Intake(practice);
+      var auto = pickup ? RefinedAuto.pickup(drive, sim, legs, intake, practice)
+          : new RefinedAuto(drive, sim, legs, events::add);
       auto.initialize();
       for (int i = 0; i < 750 && !auto.isFinished(); i++) {
         drive.periodic();
         vision.periodic();
+        intake.periodic();
         auto.execute();
-        if (i == 1) {
+        if (!pickup && i == 1) {
           Pose2d start = first.poses()[0];
           assertEquals(red ? RefinedAuto.flip(start) : start, drive.getPose());
         }
-        if (i > 1 && i < 35) assertEquals((i - 1) * 0.02 >= marker ? 1 : 0, events.size());
+        if (pickup && i < 20) assertEquals(0, intake.count());
+        if (!pickup && i > 1 && i < 35) assertEquals((i - 1) * 0.02 >= marker ? 1 : 0, events.size());
         SimHooks.stepTiming(0.02);
         sim.step();
       }
       assertTrue(auto.isFinished());
       auto.end(false);
-      assertEquals(List.of("OutboundMidpoint"), events);
+      if (pickup) {
+        System.out.printf("PICKUP red=%s hopper=%d remaining=%d%n",
+            red, intake.count(), practice.fieldPieces().length);
+        assertEquals(3, intake.count());
+        assertEquals(0, practice.fieldPieces().length);
+      } else assertEquals(List.of("OutboundMidpoint"), events);
       var last = legs.get(length - 1).poses();
       Pose2d target = last[last.length - 1];
       if (red) target = RefinedAuto.flip(target);
@@ -87,14 +103,18 @@ class RefinedAutoTest {
       System.out.printf("AUTO_RESULT red=%s legs=%d error=%.4f yaw=%.3f%n", red, length, error, yaw);
       assertTrue(error < 0.05 && yaw < 2);
       auto.initialize();
-      for (int i = 0; i < 15; i++) {
+      for (int i = 0; i < (pickup ? 42 : 15); i++) {
         drive.periodic();
+        intake.periodic();
         auto.execute();
         SimHooks.stepTiming(0.02);
         sim.step();
       }
       auto.end(true);
-      assertEquals(1, events.size());
+      if (pickup) {
+        for (int i = 0; i < 20; i++) intake.periodic();
+        assertEquals(0.41, practice.rollerPose().getZ(), 1e-6);
+      } else assertEquals(1, events.size());
       for (var state : drive.copyTargets()) assertEquals(0, state.speedMetersPerSecond, 1e-8);
     } finally {
       DriverStationSim.resetData();
