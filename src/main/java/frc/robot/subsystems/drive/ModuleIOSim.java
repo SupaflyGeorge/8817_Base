@@ -7,131 +7,71 @@
 
 package frc.robot.subsystems.drive;
 
-import com.ctre.phoenix6.configs.CANcoderConfiguration;
-import com.ctre.phoenix6.configs.TalonFXConfiguration;
-import com.ctre.phoenix6.swerve.SwerveModuleConstants;
-import edu.wpi.first.math.MathUtil;
+import static edu.wpi.first.units.Units.*;
+
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.simulation.DCMotorSim;
+import frc.robot.generated.TunerConstants;
+import org.ironmaple.simulation.drivesims.SwerveModuleSimulation;
+import org.ironmaple.simulation.motorsims.SimulatedMotorController.GenericMotorController;
 
-/**
- * Physics sim implementation of module IO. The sim models are configured using a set of module
- * constants from Phoenix. Simulation is always based on voltage control.
- */
+/** One module on the shared MapleSim chassis. The arena advances all four together. */
 public class ModuleIOSim implements ModuleIO {
-  // TunerConstants doesn't support separate sim constants, so they are declared
-  // locally
-  private static final double DRIVE_KP = 0.05;
-  private static final double DRIVE_KD = 0.0;
-  private static final double DRIVE_KS = 0.0;
-  private final double driveKvVoltsPerRadPerSec;
-  private static final double TURN_KP = 8.0;
-  private static final double TURN_KD = 0.0;
-  private static final DCMotor DRIVE_GEARBOX = DCMotor.getKrakenX60Foc(1);
-  private static final DCMotor TURN_GEARBOX = DCMotor.getKrakenX44Foc(1);
+  private final SwerveModuleSimulation module;
+  private final GenericMotorController driveMotor;
+  private final GenericMotorController turnMotor;
+  private final PIDController turn = new PIDController(8.0, 0, 0.12);
+  private final double driveKv =
+      TunerConstants.FrontLeft.DriveMotorGearRatio / DCMotor.getKrakenX60Foc(1).KvRadPerSecPerVolt;
 
-  private final DCMotorSim driveSim;
-  private final DCMotorSim turnSim;
-
-  private boolean driveClosedLoop = false;
-  private boolean turnClosedLoop = false;
-  private PIDController driveController = new PIDController(DRIVE_KP, 0, DRIVE_KD);
-  private PIDController turnController = new PIDController(TURN_KP, 0, TURN_KD);
-  private double driveFFVolts = 0.0;
-  private double driveAppliedVolts = 0.0;
-  private double turnAppliedVolts = 0.0;
-
-  public ModuleIOSim(
-      SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
-          constants) {
-    driveKvVoltsPerRadPerSec = constants.DriveMotorGearRatio / DRIVE_GEARBOX.KvRadPerSecPerVolt;
-    // Create drive and turn sim models
-    driveSim =
-        new DCMotorSim(
-            LinearSystemId.createDCMotorSystem(
-                DRIVE_GEARBOX, constants.DriveInertia, constants.DriveMotorGearRatio),
-            DRIVE_GEARBOX);
-    turnSim =
-        new DCMotorSim(
-            LinearSystemId.createDCMotorSystem(
-                TURN_GEARBOX, constants.SteerInertia, constants.SteerMotorGearRatio),
-            TURN_GEARBOX);
-
-    // Enable wrapping for turn PID
-    turnController.enableContinuousInput(-Math.PI, Math.PI);
+  public ModuleIOSim(SwerveModuleSimulation module) {
+    this.module = module;
+    driveMotor = module.useGenericMotorControllerForDrive().withCurrentLimit(Amps.of(80));
+    turnMotor = module.useGenericControllerForSteer().withCurrentLimit(Amps.of(40));
+    turn.enableContinuousInput(-Math.PI, Math.PI);
   }
 
   @Override
   public void updateInputs(ModuleIOInputs inputs) {
-    // Run closed-loop control
-    if (driveClosedLoop) {
-      driveAppliedVolts =
-          driveFFVolts + driveController.calculate(driveSim.getAngularVelocityRadPerSec());
-    } else {
-      driveController.reset();
-    }
-    if (turnClosedLoop) {
-      turnAppliedVolts = turnController.calculate(turnSim.getAngularPositionRad());
-    } else {
-      turnController.reset();
-    }
-
-    // Update simulation state
-    driveSim.setInputVoltage(MathUtil.clamp(driveAppliedVolts, -12.0, 12.0));
-    turnSim.setInputVoltage(MathUtil.clamp(turnAppliedVolts, -12.0, 12.0));
-    driveSim.update(0.02);
-    turnSim.update(0.02);
-
-    // Update drive inputs
     inputs.driveConnected = true;
-    inputs.drivePositionRad = driveSim.getAngularPositionRad();
-    inputs.driveVelocityRadPerSec = driveSim.getAngularVelocityRadPerSec();
-    inputs.driveAppliedVolts = driveAppliedVolts;
-    inputs.driveCurrentAmps = Math.abs(driveSim.getCurrentDrawAmps());
-
-    // Update turn inputs
+    inputs.drivePositionRad = module.getDriveWheelFinalPosition().in(Radians);
+    inputs.driveVelocityRadPerSec = module.getDriveWheelFinalSpeed().in(RadiansPerSecond);
+    inputs.driveAppliedVolts = module.getDriveMotorAppliedVoltage().in(Volts);
+    inputs.driveCurrentAmps = Math.abs(module.getDriveMotorStatorCurrent().in(Amps));
     inputs.turnConnected = true;
     inputs.turnEncoderConnected = true;
-    inputs.turnAbsolutePosition = new Rotation2d(turnSim.getAngularPositionRad());
-    inputs.turnPosition = new Rotation2d(turnSim.getAngularPositionRad());
-    inputs.turnVelocityRadPerSec = turnSim.getAngularVelocityRadPerSec();
-    inputs.turnAppliedVolts = turnAppliedVolts;
-    inputs.turnCurrentAmps = Math.abs(turnSim.getCurrentDrawAmps());
-
-    // Update odometry inputs (50Hz because high-frequency odometry in sim doesn't
-    // matter)
+    inputs.turnAbsolutePosition = module.getSteerAbsoluteFacing();
+    inputs.turnPosition = inputs.turnAbsolutePosition;
+    inputs.turnVelocityRadPerSec = module.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
+    inputs.turnAppliedVolts = module.getSteerMotorAppliedVoltage().in(Volts);
+    inputs.turnCurrentAmps = Math.abs(module.getSteerMotorStatorCurrent().in(Amps));
     inputs.odometryTimestamps = new double[] {Timer.getFPGATimestamp()};
     inputs.odometryDrivePositionsRad = new double[] {inputs.drivePositionRad};
     inputs.odometryTurnPositions = new Rotation2d[] {inputs.turnPosition};
   }
 
   @Override
-  public void setDriveOpenLoop(double output) {
-    driveClosedLoop = false;
-    driveAppliedVolts = output;
+  public void setDriveOpenLoop(double volts) {
+    driveMotor.requestVoltage(Volts.of(volts));
   }
 
   @Override
-  public void setTurnOpenLoop(double output) {
-    turnClosedLoop = false;
-    turnAppliedVolts = output;
+  public void setTurnOpenLoop(double volts) {
+    turn.reset();
+    turnMotor.requestVoltage(Volts.of(volts));
   }
 
   @Override
-  public void setDriveVelocity(double velocityRadPerSec) {
-    driveClosedLoop = true;
-    driveFFVolts =
-        DRIVE_KS * Math.signum(velocityRadPerSec) + driveKvVoltsPerRadPerSec * velocityRadPerSec;
-    driveController.setSetpoint(velocityRadPerSec);
+  public void setDriveVelocity(double target) {
+    double error = target - module.getDriveWheelFinalSpeed().in(RadiansPerSecond);
+    setDriveOpenLoop(driveKv * target + 0.05 * error);
   }
 
   @Override
   public void setTurnPosition(Rotation2d rotation) {
-    turnClosedLoop = true;
-    turnController.setSetpoint(rotation.getRadians());
+    double volts = turn.calculate(module.getSteerAbsoluteFacing().getRadians(), rotation.getRadians());
+    turnMotor.requestVoltage(Volts.of(volts));
   }
 }

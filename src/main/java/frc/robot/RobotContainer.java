@@ -22,7 +22,8 @@ import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.GyroIO;
 import frc.robot.subsystems.drive.GyroIOPigeon2;
 import frc.robot.subsystems.drive.ModuleIO;
-import frc.robot.subsystems.drive.ModuleIOSim;
+import frc.robot.subsystems.drive.MapleDriveSim;
+import org.littletonrobotics.junction.Logger;
 import frc.robot.subsystems.drive.ModuleIOTalonFX;
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 
@@ -35,6 +36,16 @@ import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 public class RobotContainer {
   // Subsystems
   private final Drive drive;
+  private MapleDriveSim sim;
+
+  public void simulationPeriodic() {
+    if (sim == null) return;
+    // Compare the same tick before advancing the physics.
+    Logger.recordOutput("Simulation/GroundTruth", sim.pose());
+    Logger.recordOutput("Simulation/PositionErrorMeters",
+        drive.getPose().getTranslation().getDistance(sim.pose().getTranslation()));
+    sim.step();
+  }
 
   // Controller
   private final CommandXboxController controller = new CommandXboxController(0);
@@ -77,14 +88,9 @@ public class RobotContainer {
         break;
 
       case SIM:
-        // Sim robot, instantiate physics sim IO implementations
-        drive =
-            new Drive(
-                new GyroIO() {},
-                new ModuleIOSim(TunerConstants.FrontLeft),
-                new ModuleIOSim(TunerConstants.FrontRight),
-                new ModuleIOSim(TunerConstants.BackLeft),
-                new ModuleIOSim(TunerConstants.BackRight));
+        sim = new MapleDriveSim(new Pose2d(2.0, 4.0, Rotation2d.kZero));
+        drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
+        drive.setPose(sim.pose());
         break;
 
       default:
