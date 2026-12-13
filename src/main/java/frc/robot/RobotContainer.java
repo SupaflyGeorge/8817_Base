@@ -19,6 +19,9 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.commands.DriveCommands;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.IntakeIOSim;
+import edu.wpi.first.wpilibj.DriverStation;
 import frc.robot.subsystems.drive.GyroIO;
 import frc.robot.subsystems.drive.GyroIOPigeon2;
 import frc.robot.subsystems.drive.ModuleIO;
@@ -146,7 +149,19 @@ public class RobotContainer {
     autoChooser = new LoggedDashboardChooser<>("Auto Choices", AutoBuilder.buildAutoChooser());
 
     if (sim != null) {
-      frc.robot.commands.RefinedAuto.addChoices(autoChooser, drive, sim);
+      var practice = new IntakeIOSim(sim::pose);
+      var intake = new Intake(practice);
+      intake.setDefaultCommand(Commands.runEnd(() -> {
+        if (!DriverStation.isTeleopEnabled()) intake.set(Intake.Mode.STOW);
+        else if (controller.getRightTriggerAxis() > 0.5) intake.set(Intake.Mode.REVERSE);
+        else if (controller.getLeftTriggerAxis() > 0.5) intake.set(Intake.Mode.COLLECT);
+        else intake.set(Intake.Mode.STOW);
+      }, () -> intake.set(Intake.Mode.STOW), intake));
+      controller.povDown().and(DriverStation::isTeleopEnabled)
+          .onTrue(Commands.runOnce(() -> practice.stage(sim.pose()), intake));
+      controller.povUp().and(DriverStation::isTeleopEnabled)
+          .onTrue(Commands.runOnce(practice::injectJam, intake));
+      frc.robot.commands.RefinedAuto.addChoices(autoChooser, drive, sim, intake, practice);
       autoChooser.addOption("SIM - Choreo Benchmark",
           new frc.robot.commands.ChoreoBenchmark(drive, sim));
       autoChooser.addOption("SIM - Choreo Constrained",
