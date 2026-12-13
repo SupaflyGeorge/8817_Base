@@ -6,7 +6,7 @@ Start the SIM and connect AdvantageScope to localhost via NT4. Export your curre
 - **Intake Side** shows the pivot, yellow roller spoke and six inventory bars. The top strip is gray while idle, teal for collecting, orange for reverse, yellow for full and red for a jam. The spoke shows sampled shaft angle and can alias at high speed.
 - **Intake Telemetry** shows hopper count and pivot radians on the left, roller rad/s on the right.
 
-Pick **SIM - Intake Pickup** in Auto Choices before enabling Autonomous. Look for three pieces to enter the hopper. In teleop D-pad down resets practice pieces, LT collects, D-pad up injects a jam and RT clears it and ejects. Display travel takes 0.30 s after capture. The count updates immediately.
+Pick **SIM - Intake Pickup** in Auto Choices before enabling Autonomous. Look for three pieces to enter the hopper. In teleop D-pad down resets practice pieces, LT collects, D-pad up injects a jam and RB clears it and ejects. RT sends stored fuel out the rear in the 3D layout. Display travel takes 0.30 s after capture. The count updates immediately.
 
 If your asset names differ, choose the installed 2026 field and Fuel variant. To recreate the field in an existing layout, add these under /RealOutputs/Simulation.
 

@@ -33,11 +33,16 @@ public final class Intake extends SubsystemBase {
 
   @Override
   public void periodic() {
-    if (DriverStation.isDisabled()) set(Mode.STOW);
+    if (DriverStation.isDisabled()) {
+      set(Mode.STOW);
+      if (io instanceof IntakeIOSim sim) sim.setScoring(false, false);
+    }
     io.updateInputs(inputs);
     Logger.processInputs("Intake", inputs);
     Logger.recordOutput("Intake/Mode", mode.name());
     if (io instanceof IntakeIOSim sim) {
+      Logger.recordOutput("Simulation/AirborneFuel", sim.airborne());
+      Logger.recordOutput("Simulation/RobotComponents", sim.components());
       display.update(inputs, sim.rollerRad());
       Logger.recordOutput("Simulation/HopperPieces", sim.hopperPieces());
       Logger.recordOutput("Simulation/PracticePieces", sim.fieldPieces());
