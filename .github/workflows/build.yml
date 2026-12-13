@@ -2,6 +2,7 @@ name: Build
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -15,7 +16,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Grant execute permission
-        run: chmod +x gradlew
+          cache: gradle
       - name: Build robot code
-        run: ./gradlew build
+        run: bash ./gradlew build
+      - name: Verify build leaves tracked files unchanged
+        run: git diff --exit-code HEAD --
+      - name: Verify formatting tools in the disposable CI checkout
+        run: bash ./gradlew spotlessApply spotlessCheck
