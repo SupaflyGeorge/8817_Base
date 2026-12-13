@@ -35,10 +35,11 @@ public final class ChoreoBenchmark extends Command {
   private final double scale;
   private final String mode;
   private FeedforwardMetrics metrics;
+  static final double FAST_PLAYBACK = 5.5 / 3.75125;
   private double playback = 1;
   private boolean reverse;
   void stress(String condition) {
-    playback = condition.equals("fast") ? 5.5 / 3.75125 : 1;
+    playback = condition.equals("fast") ? FAST_PLAYBACK : 1;
     reverse = condition.equals("reversal");
   }
   FeedforwardMetrics metrics() { return metrics; }
