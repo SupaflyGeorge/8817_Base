@@ -15,6 +15,13 @@ class ChoreoBenchmarkTest {
     assertTrue(HAL.initialize(500, 0));
     SimHooks.pauseTiming();
     try {
+      // Stay in the open X corridor between tower uprights and hub, even when rotated.
+      for (var path : ChoreoBenchmark.loadPaths()) {
+        for (var sample : path.samples()) {
+          assertTrue(sample.x >= 1.75 && sample.x <= 3.40, path.name());
+          assertTrue(sample.y >= 2.3 && sample.y <= 5.7, path.name());
+        }
+      }
       var sim = new MapleDriveSim(new Pose2d(2, 4, Rotation2d.kZero));
       var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
       drive.setPose(sim.pose());

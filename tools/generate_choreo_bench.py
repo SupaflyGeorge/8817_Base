@@ -12,10 +12,10 @@ def point(segment, u):
     if segment == "Straight":
         return 2 + 1.25*s, 4, 0
     if segment == "SCurve":
-        return 3.25 - 2.1*s, 4 + 0.50*sin(2*pi*s), 0
+        return 3.25 - 1.25*s, 4 + 0.50*sin(2*pi*s), 0
     if segment == "Rotate":
-        return 1.15 + 0.85*s, 4, pi/2*s
-    return 2 + 1.05*sin(2*pi*s), 4 + 0.60*sin(4*pi*s), pi/2*(1-s)
+        return 2.0 + 0.65*s, 4, pi/2*s
+    return 2.65 + 0.65*sin(4*pi*s), 4 + 1.40*sin(2*pi*s), pi/2*(1-s)
 
 
 def generate(segment, duration):
