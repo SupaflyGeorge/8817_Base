@@ -12,6 +12,8 @@ final class BenchmarkTiming {
   private static final double MARGIN = 0.75;
   // Leave yaw correction authority during simultaneous translation and rotation.
   private static final double MAX_YAW_RATE = 1.9;
+  // Keep the accelerated turn close to the nominal rotation leg's 3.53 rad/s² peak.
+  private static final double MAX_YAW_ACCEL = 3.5;
   private final Trajectory<SwerveSample> path;
   private final double[] timestamps;
   private final double[] rates;
@@ -32,7 +34,10 @@ final class BenchmarkTiming {
     for (int j = 0; j <= CHECKS; j++) {
       double speed = Math.sqrt(start * start + delta * j / CHECKS);
       if (Math.abs(points[j].omega * speed) > MAX_YAW_RATE) return false;
-      var values = TrajectoryDemand.demand(points[j], speed, delta / (2 * span), 0.045);
+      double rateDot = delta / (2 * span);
+      double alpha = points[j].alpha * speed * speed + points[j].omega * rateDot;
+      if (Math.abs(alpha) > MAX_YAW_ACCEL) return false;
+      var values = TrajectoryDemand.demand(points[j], speed, rateDot, 0.045);
       for (int i = 0; i < values.length; i++) {
         if (!(values[i] <= MARGIN * TrajectoryDemand.Model.LIMITS[i])) return false;
       }
