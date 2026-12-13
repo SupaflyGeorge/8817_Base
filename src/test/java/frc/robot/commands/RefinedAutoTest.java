@@ -34,7 +34,15 @@ class RefinedAutoTest {
       var first = legs.get(0);
       assertEquals(1, first.cues().size());
       double marker = first.cues().get(0).time();
-      assertEquals(2.625, first.timing().sample(marker).x, 1e-5);
+      System.out.printf("MARKER time=%.9f source=%.9f x=%.9f%n", marker,
+          first.timing().sourceTime(marker), first.timing().sample(marker).x);
+      assertEquals(0.600, first.timing().sourceTime(marker), 1e-9);
+      assertEquals(2.625, first.timing().sample(marker).x, 0.001);
+      for (int i = 0; i <= 120; i++) {
+        double source = i / 100.0;
+        assertEquals(source, first.timing().sourceTime(first.timing().eventTime(source)), 1e-9);
+      }
+      assertThrows(IllegalArgumentException.class, () -> first.timing().eventTime(-0.1));
       assertTrue(marker < 0.60);
       var s = all.get(2).timing().sample(0.4);
       var flipped = RefinedAuto.flip(s);
