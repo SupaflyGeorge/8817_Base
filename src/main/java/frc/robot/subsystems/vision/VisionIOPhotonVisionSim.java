@@ -11,7 +11,8 @@ public final class VisionIOPhotonVisionSim extends VisionIOPhotonVision {
     super(mount.name(), mount.transform());
     var props = new SimCameraProperties();
     props.setCalibration(800, 600, Rotation2d.fromDegrees(90));
-    props.setCalibError(0.30, 0.10);
+    double noiseScale = Double.parseDouble(System.getProperty("bench.noiseScale", "1"));
+    props.setCalibError(0.30 * noiseScale, 0.10 * noiseScale);
     props.setFPS(20);
     props.setAvgLatencyMs(Double.parseDouble(System.getProperty("bench.latency", "40")));
     if (System.getProperty("bench.seed") != null) {

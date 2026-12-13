@@ -36,7 +36,13 @@ public final class BenchmarkTrial {
       case "grip" -> 1.4;
       default -> RobotPhysics.WHEEL_COF;
     };
+    boolean study = condition.equals("retimed");
+    if (study) {
+      kg = Double.parseDouble(System.getProperty("bench.mass"));
+      friction = Double.parseDouble(System.getProperty("bench.grip"));
+    }
     var sim = new MapleDriveSim(new Pose2d(2, 4, Rotation2d.kZero), kg, friction);
+    if (study) sim.setSupplyCap(Double.parseDouble(System.getProperty("bench.volts")));
     if (condition.equals("11V")) sim.setSupplyCap(11);
     if (condition.equals("10V")) sim.setSupplyCap(10);
     var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
@@ -61,6 +67,18 @@ public final class BenchmarkTrial {
     }
     auto.end(!auto.isFinished());
     if (auto.results().size() != 4) throw new IllegalStateException("Incomplete trial");
-    System.out.println("TRIAL_JSON " + new Gson().toJson(auto.metrics().report()));
+    var report = new java.util.LinkedHashMap<>(auto.metrics().report());
+    if (study) {
+      if (mode.equals("LIMITED+FF") && scale != AccelerationFeedforward.SELECTED_SCALE) {
+        throw new IllegalArgumentException("Unexpected FF scale");
+      }
+      for (var leg : auto.results()) {
+        report.put(leg.name() + "YawDeg", leg.headingDeg());
+        report.put(leg.name() + "EndpointM", leg.endpoint());
+        report.put(leg.name() + "RmsM", leg.rms());
+        report.put(leg.name() + "EstimatedRmsM", leg.estimatedRms());
+      }
+    }
+    System.out.println("TRIAL_JSON " + new Gson().toJson(report));
   }
 }
