@@ -35,6 +35,8 @@ public final class ChoreoBenchmark extends Command {
   private SwerveLimiter limiter;
   private SwerveModuleState[] previousTargets;
   private double peakSteerRate, peakWheelStep;
+  private double steeringSquares, wheelStepSquares, trackingSquares;
+  private int transitions, trackingSamples;
 
   record Result(String name, double rms, double estimatedRms, double peak,
       double endpoint, double headingDeg, double steerRate, double wheelStep) {
@@ -97,6 +99,8 @@ public final class ChoreoBenchmark extends Command {
   public void initialize() {
     drive.stop();
     results.clear();
+    steeringSquares = wheelStepSquares = trackingSquares = 0;
+    transitions = trackingSamples = 0;
     finished = false;
     index = 0;
     Logger.recordOutput(ROOT + "Passed", false);
@@ -148,13 +152,19 @@ public final class ChoreoBenchmark extends Command {
     var targets = drive.copyTargets();
     for (int i = 0; i < targets.length; i++) {
       double angleStep = targets[i].angle.minus(previousTargets[i].angle).getRadians();
-      peakSteerRate = Math.max(peakSteerRate, Math.abs(angleStep) / 0.020);
-      peakWheelStep = Math.max(peakWheelStep, Math.abs(
-          targets[i].speedMetersPerSecond - previousTargets[i].speedMetersPerSecond));
+      double rate = angleStep / 0.020;
+      double step = targets[i].speedMetersPerSecond - previousTargets[i].speedMetersPerSecond;
+      peakSteerRate = Math.max(peakSteerRate, Math.abs(rate));
+      peakWheelStep = Math.max(peakWheelStep, Math.abs(step));
+      steeringSquares += rate * rate;
+      wheelStepSquares += step * step;
+      transitions++;
     }
     previousTargets = targets;
     if (t <= duration) {
       samples++;
+      trackingSamples++;
+      trackingSquares += truthError * truthError;
       truthSquares += truthError * truthError;
       estimatedSquares += estimatedError * estimatedError;
       peak = Math.max(peak, truthError);
@@ -194,6 +204,15 @@ public final class ChoreoBenchmark extends Command {
     drive.stop();
     if (interrupted) Logger.recordOutput(ROOT + "Status", "Interrupted");
     else if (results.size() == ROUTES.size()) {
+      double rms = Math.sqrt(trackingSquares / trackingSamples);
+      double steering = Math.sqrt(steeringSquares / transitions);
+      double wheelStep = Math.sqrt(wheelStepSquares / transitions);
+      Logger.recordOutput(ROOT + "MotionRmsMeters", rms);
+      Logger.recordOutput(ROOT + "SteerRequestRmsRadPerSec", steering);
+      Logger.recordOutput(ROOT + "WheelStepRmsMps", wheelStep);
+      System.out.printf(Locale.ROOT,
+          "%s TOTAL | motion RMS %.5f m | steering RMS %.3f rad/s | wheel step RMS %.5f m/s%n",
+          constrained ? "LIMITED" : "CONTROL", rms, steering, wheelStep);
       Logger.recordOutput(ROOT + "Status", "Complete");
       Logger.recordOutput(ROOT + "Passed", results.stream().allMatch(Result::pass));
     }
