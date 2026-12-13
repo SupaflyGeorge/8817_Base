@@ -19,7 +19,7 @@ import org.ironmaple.simulation.motorsims.SimulatedMotorController.GenericMotorC
 
 /** One module on the shared MapleSim chassis. The arena advances all four together. */
 public class ModuleIOSim implements ModuleIO {
-  static final double DRIVE_LIMIT_AMPS = 80.0;
+  public static final double DRIVE_LIMIT_AMPS = 80.0;
   private final SwerveModuleSimulation module;
   private final GenericMotorController driveMotor;
   private final GenericMotorController turnMotor;
