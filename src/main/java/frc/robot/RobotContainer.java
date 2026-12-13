@@ -72,6 +72,9 @@ public class RobotContainer {
     Logger.recordOutput("Simulation/Baseline50Hz/Pose", sim.baselinePose());
     highRate.record("Simulation/", drive.getPose(), sim.pose());
     baseline.record("Simulation/Baseline50Hz/", sim.baselinePose(), sim.pose());
+    Logger.recordOutput("Simulation/RightStickX", controller.getRightX());
+    Logger.recordOutput("Simulation/GroundTruthYawDeg", sim.pose().getRotation().getDegrees());
+    Logger.recordOutput("Simulation/EstimatedYawDeg", drive.getRotation().getDegrees());
     sim.step();
   }
 

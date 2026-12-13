@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import org.junit.jupiter.api.Test;
 
 class MapleDriveSimTest {
@@ -69,5 +70,20 @@ class MapleDriveSimTest {
     sim.resetBaseline();
     assertEquals(sim.pose(), sim.baselinePose());
     assertTrue(Double.isFinite(gyro.yawPosition.getRadians()));
+
+    // Exercise the same Drive -> modules -> arena -> gyro -> estimator path as teleop.
+    var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
+    drive.periodic();
+    var start = sim.pose();
+    drive.setPose(start);
+    for (int tick = 0; tick < 50; tick++) {
+      drive.runVelocity(new ChassisSpeeds(0, 0, -1.5));
+      sim.step();
+      drive.periodic();
+    }
+    double actual = sim.pose().getRotation().minus(start.getRotation()).getDegrees();
+    double estimated = drive.getRotation().minus(start.getRotation()).getDegrees();
+    assertTrue(actual < -30, "MapleSim clockwise angle: " + actual);
+    assertEquals(actual, estimated, 8.0, "Estimated turn should follow the simulated chassis");
   }
 }
