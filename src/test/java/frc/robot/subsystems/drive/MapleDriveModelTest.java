@@ -13,7 +13,7 @@ class MapleDriveModelTest {
   void buildsWideFourModuleRobotAtRequestedPose() {
     assertTrue(HAL.initialize(500, 0));
     var config = MapleDriveModel.config();
-    assertEquals(127.5, config.robotMass.in(Pounds), 1e-6);
+    assertEquals(57.833027175, config.robotMass.in(Kilograms), 1e-6);
     assertEquals(28.75, config.bumperLengthX.in(Inches), 1e-6);
     assertEquals(33.75, config.bumperWidthY.in(Inches), 1e-6);
     assertEquals(4, config.moduleTranslations.length);
