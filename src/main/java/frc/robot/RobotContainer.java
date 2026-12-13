@@ -38,6 +38,7 @@ public class RobotContainer {
   private final Drive drive;
   private MapleDriveSim sim;
 
+  private final ErrorStats wheels = new ErrorStats();
   private final ErrorStats highRate = new ErrorStats();
   private final ErrorStats baseline = new ErrorStats();
 
@@ -70,6 +71,8 @@ public class RobotContainer {
     // Compare the same tick before advancing the physics.
     Logger.recordOutput("Simulation/GroundTruth", sim.pose());
     Logger.recordOutput("Simulation/Baseline50Hz/Pose", sim.baselinePose());
+    Logger.recordOutput("Simulation/Wheels250Hz/Pose", drive.wheelPose());
+    wheels.record("Simulation/Wheels250Hz/", drive.wheelPose(), sim.pose());
     highRate.record("Simulation/", drive.getPose(), sim.pose());
     baseline.record("Simulation/Baseline50Hz/", sim.baselinePose(), sim.pose());
     Logger.recordOutput("Simulation/HeadingLockButton", controller.a().getAsBoolean());
@@ -137,6 +140,8 @@ public class RobotContainer {
         break;
     }
 
+    new frc.robot.subsystems.vision.Vision(drive, sim);
+
     // Set up auto routines
     autoChooser = new LoggedDashboardChooser<>("Auto Choices", AutoBuilder.buildAutoChooser());
 
@@ -195,6 +200,7 @@ public class RobotContainer {
       controller.y().onTrue(Commands.runOnce(() -> {
         drive.setPose(sim.pose());
         sim.resetBaseline();
+        wheels.reset();
         highRate.reset();
         baseline.reset();
       }, drive).ignoringDisable(true));
