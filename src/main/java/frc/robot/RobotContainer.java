@@ -146,6 +146,7 @@ public class RobotContainer {
     autoChooser = new LoggedDashboardChooser<>("Auto Choices", AutoBuilder.buildAutoChooser());
 
     if (sim != null) {
+      frc.robot.commands.RefinedAuto.addChoices(autoChooser, drive, sim);
       autoChooser.addOption("SIM - Choreo Benchmark",
           new frc.robot.commands.ChoreoBenchmark(drive, sim));
       autoChooser.addOption("SIM - Choreo Constrained",

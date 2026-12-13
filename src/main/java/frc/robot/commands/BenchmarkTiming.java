@@ -95,6 +95,20 @@ final class BenchmarkTiming {
     return timestamps[timestamps.length - 1];
   }
 
+  // Invert each constant-rate-derivative interval to map Choreo event times to the new clock.
+  double eventTime(double sourceSeconds) {
+    if (!(sourceSeconds >= 0 && sourceSeconds <= path.getTotalTime())) {
+      throw new IllegalArgumentException("Event outside " + path.name());
+    }
+    var nodes = path.samples();
+    int i = 0;
+    while (i + 2 < nodes.size() && nodes.get(i + 1).t < sourceSeconds) i++;
+    double ds = sourceSeconds - nodes.get(i).t;
+    double dot = (rates[i + 1] - rates[i]) / (timestamps[i + 1] - timestamps[i]);
+    double endRate = Math.sqrt(rates[i] * rates[i] + 2 * dot * ds);
+    return timestamps[i] + 2 * ds / (rates[i] + endRate);
+  }
+
   SwerveSample sample(double time) {
     double t = Math.max(0, Math.min(time, duration()));
     int index = Arrays.binarySearch(timestamps, t);

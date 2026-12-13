@@ -80,6 +80,13 @@ public final class MapleDriveSim implements GyroIO {
     return modules[index];
   }
 
+  /** Called once when starting a selected SIM routine, never between its legs. */
+  public void placeForAuto(Pose2d start) {
+    model.setSimulationWorldPose(start);
+    model.setRobotSpeeds(new edu.wpi.first.math.kinematics.ChassisSpeeds());
+    model.getGyroSimulation().setRotation(start.getRotation());
+  }
+
   public Pose2d pose() {
     return model.getSimulatedDriveTrainPose();
   }

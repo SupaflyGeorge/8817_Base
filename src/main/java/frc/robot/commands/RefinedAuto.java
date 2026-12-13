@@ -1,0 +1,179 @@
+package frc.robot.commands;
+
+import choreo.Choreo;
+import choreo.trajectory.SwerveSample;
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj2.command.Command;
+import frc.robot.subsystems.drive.AccelerationFeedforward;
+import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.drive.MapleDriveSim;
+import frc.robot.subsystems.drive.SwerveLimiter;
+import frc.robot.subsystems.vision.VisionConstants;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Consumer;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
+
+/** SIM only. Prepare rest-to-rest Choreo paths before enabling. */
+public final class RefinedAuto extends Command {
+  private static final String ROOT = "RefinedAuto/";
+  private static final double HOLD = 0.40;
+  record Cue(double time, String name) {}
+  record Leg(String name, BenchmarkTiming timing, Pose2d[] poses, List<Cue> cues) {}
+
+  static List<Leg> prepare(List<String> names) {
+    if (names.isEmpty()) throw new IllegalArgumentException("Empty routine");
+    var legs = new ArrayList<Leg>();
+    Pose2d last = null;
+    for (String name : names) {
+      var path = Choreo.<SwerveSample>loadTrajectory(name)
+          .orElseThrow(() -> new IllegalArgumentException("Missing path " + name));
+      var nodes = path.samples();
+      if (nodes.size() < 2 || nodes.get(0).t != 0) throw new IllegalArgumentException(name);
+      for (var s : List.of(nodes.get(0), nodes.get(nodes.size() - 1))) {
+        if (Math.hypot(s.vx, s.vy) > 0.001 || Math.abs(s.omega) > 0.001) {
+          throw new IllegalArgumentException("Moving endpoint in " + name);
+        }
+      }
+      var start = nodes.get(0).getPose();
+      if (last != null && (start.getTranslation().getDistance(last.getTranslation()) > 0.001
+          || Math.abs(start.getRotation().minus(last.getRotation()).getDegrees()) > 0.1)) {
+        throw new IllegalArgumentException("Discontinuous start at " + name);
+      }
+      last = nodes.get(nodes.size() - 1).getPose();
+      var timing = BenchmarkTiming.plan(path);
+      var cues = path.events().stream()
+          .map(e -> new Cue(timing.eventTime(e.timestamp), e.event))
+          .sorted(Comparator.comparingDouble(Cue::time)).toList();
+      legs.add(new Leg(name, timing, path.getPoses(), cues));
+    }
+    return List.copyOf(legs);
+  }
+
+  public static void addChoices(LoggedDashboardChooser<Command> chooser, Drive drive, MapleDriveSim sim) {
+    try {
+      var all = prepare(ChoreoBenchmark.ROUTES);
+      Consumer<String> event = name -> System.out.println("SIM Choreo marker " + name);
+      chooser.addOption("SIM - Refined Out and Back", new RefinedAuto(drive, sim, all.subList(0, 2), event));
+      chooser.addOption("SIM - Refined Full Course", new RefinedAuto(drive, sim, all, event));
+    } catch (RuntimeException ex) {
+      DriverStation.reportError("Refined autos unavailable - " + ex.getMessage(), false);
+    }
+  }
+
+  // The 2026 red origin is a half-turn about field center in blue coordinates.
+  static Pose2d flip(Pose2d blue) {
+    var field = VisionConstants.aprilTagLayout;
+    return new Pose2d(field.getFieldLength() - blue.getX(), field.getFieldWidth() - blue.getY(),
+        blue.getRotation().plus(Rotation2d.fromRadians(Math.PI)));
+  }
+
+  static SwerveSample flip(SwerveSample s) {
+    var pose = flip(s.getPose());
+    return new SwerveSample(s.t, pose.getX(), pose.getY(), pose.getRotation().getRadians(),
+        -s.vx, -s.vy, s.omega, -s.ax, -s.ay, s.alpha, new double[4], new double[4]);
+  }
+
+  private final Drive drive;
+  private final MapleDriveSim sim;
+  private final List<Leg> legs;
+  private final Consumer<String> event;
+  private final Timer clock = new Timer();
+  private SwerveLimiter limiter;
+  private boolean red;
+  private int index, nextCue, count, warmup;
+
+  RefinedAuto(Drive drive, MapleDriveSim sim, List<Leg> legs, Consumer<String> event) {
+    this.drive = drive;
+    this.sim = sim;
+    this.legs = List.copyOf(legs);
+    this.event = event;
+    addRequirements(drive);
+  }
+
+  private Pose2d start() {
+    var pose = legs.get(0).poses()[0];
+    return red ? flip(pose) : pose;
+  }
+
+  @Override
+  public void initialize() {
+    red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue) == DriverStation.Alliance.Red;
+    index = count = nextCue = 0;
+    warmup = 2;
+    clock.stop();
+    drive.stop();
+    sim.placeForAuto(start());
+    Logger.recordOutput(ROOT + "Red", red);
+    Logger.recordOutput(ROOT + "Status", "Placing");
+    Logger.recordOutput(ROOT + "Marker", "");
+    Logger.recordOutput(ROOT + "MarkerCount", 0);
+  }
+
+  private void begin() {
+    var leg = legs.get(index);
+    nextCue = 0;
+    Logger.recordOutput(ROOT + "Status", "Running");
+    Logger.recordOutput(ROOT + "Leg", leg.name());
+    Logger.recordOutput(ROOT + "LegIndex", index);
+    Logger.recordOutput("Odometry/Trajectory", red
+        ? Arrays.stream(leg.poses()).map(RefinedAuto::flip).toArray(Pose2d[]::new) : leg.poses());
+    clock.restart();
+  }
+
+  @Override
+  public void execute() {
+    if (isFinished()) return;
+    if (warmup > 0) {
+      // Wait for periodic() to consume the new gyro samples before resetting odometry once.
+      if (--warmup > 0) return;
+      drive.setPose(start());
+      sim.resetBaseline();
+      limiter = drive.newSimLimiter(true);
+      begin();
+    }
+    var leg = legs.get(index);
+    double elapsed = clock.get();
+    double sinceEnd = elapsed - leg.timing().duration();
+    var s = leg.timing().sample(elapsed);
+    if (red) s = flip(s);
+    var pose = drive.getPose();
+    var request = ChoreoBenchmark.follow(pose, s);
+    ChoreoBenchmark.refine(request, pose, s.getPose(), sinceEnd, s.alpha);
+    drive.runConstrained(request, limiter, AccelerationFeedforward.SELECTED_SCALE);
+    Logger.recordOutput("Odometry/TrajectorySetpoint", s.getPose());
+    Logger.recordOutput(ROOT + "ElapsedSeconds", elapsed);
+    Logger.recordOutput(ROOT + "Holding", sinceEnd >= 0);
+    Logger.recordOutput(ROOT + "ErrorMeters", pose.getTranslation().getDistance(s.getPose().getTranslation()));
+    Logger.recordOutput(ROOT + "YawErrorDeg", s.getPose().getRotation().minus(pose.getRotation()).getDegrees());
+    while (nextCue < leg.cues().size() && leg.cues().get(nextCue).time() <= elapsed) {
+      var cue = leg.cues().get(nextCue++);
+      Logger.recordOutput(ROOT + "Marker", cue.name());
+      Logger.recordOutput(ROOT + "MarkerCount", ++count);
+      event.accept(cue.name());
+    }
+    if (sinceEnd >= HOLD && ++index < legs.size()) begin();
+  }
+
+  @Override
+  public boolean isFinished() {
+    return index >= legs.size();
+  }
+
+  @Override
+  public void end(boolean interrupted) {
+    clock.stop();
+    drive.stop();
+    limiter = null;
+    Logger.recordOutput(ROOT + "Status", interrupted ? "Interrupted" : "Complete");
+    Logger.recordOutput(ROOT + "Holding", false);
+    Logger.recordOutput("Odometry/Trajectory", new Pose2d[0]);
+    Logger.recordOutput("Odometry/TrajectorySetpoint", drive.getPose());
+  }
+}
