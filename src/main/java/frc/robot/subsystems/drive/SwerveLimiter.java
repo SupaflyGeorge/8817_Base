@@ -17,8 +17,9 @@ public final class SwerveLimiter {
   // Reserve 25% of the nominal X44 free rate for loading. Validate on hardware.
   public static final double STEER_RAD_PER_SEC =
       0.75 * DCMotor.getKrakenX44Foc(1).freeSpeedRadPerSec / TunerConstants.FrontLeft.SteerMotorGearRatio;
-  private final SwerveSetpointGenerator generator = new SwerveSetpointGenerator(
-      Drive.configForCurrent(ModuleIOSim.DRIVE_LIMIT_AMPS), STEER_RAD_PER_SEC);
+  public static final double REFINED_STEER_RATE = 16.0;
+  private final double steerRate;
+  private final SwerveSetpointGenerator generator;
   private final SwerveDriveKinematics kinematics =
       new SwerveDriveKinematics(Drive.getModuleTranslations());
   public static final double MAX_STEP = RobotPhysics.WHEEL_COF * 9.80665 * DT;
@@ -26,6 +27,13 @@ public final class SwerveLimiter {
   final AccelerationFeedforward.History history = new AccelerationFeedforward.History();
 
   SwerveLimiter(SwerveModuleState[] measured) {
+    this(measured, false);
+  }
+
+  SwerveLimiter(SwerveModuleState[] measured, boolean refined) {
+    steerRate = refined ? Math.min(REFINED_STEER_RATE, STEER_RAD_PER_SEC) : STEER_RAD_PER_SEC;
+    generator = new SwerveSetpointGenerator(
+        Drive.configForCurrent(ModuleIOSim.DRIVE_LIMIT_AMPS), steerRate);
     previous = new SwerveSetpoint(kinematics.toChassisSpeeds(measured), measured,
         DriveFeedforwards.zeros(measured.length));
   }
@@ -34,7 +42,7 @@ public final class SwerveLimiter {
     // Pass continuous robot-relative speeds. PathPlanner discretizes internally.
     var candidate = generator.generateSetpoint(previous, request, null, DT, voltage);
     var states = new SwerveModuleState[measured.length];
-    double maxAngle = STEER_RAD_PER_SEC * DT;
+    double maxAngle = steerRate * DT;
     for (int i = 0; i < states.length; i++) {
       var before = previous.moduleStates()[i];
       var desired = candidate.moduleStates()[i];

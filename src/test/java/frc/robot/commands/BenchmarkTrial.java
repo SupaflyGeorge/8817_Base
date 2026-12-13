@@ -55,7 +55,7 @@ public final class BenchmarkTrial {
     DriverStation.refreshData();
     if (!DriverStation.isAutonomousEnabled()) throw new IllegalStateException("Disabled");
     var auto = new ChoreoBenchmark(drive, sim, !mode.equals("CONTROL"), scale);
-    auto.stress(condition);
+    auto.stress(mode.startsWith("REFINED") ? "refined" : condition);
     auto.initialize();
     for (int i = 0; i < 750 && !auto.isFinished(); i++) {
       drive.periodic();
@@ -69,7 +69,7 @@ public final class BenchmarkTrial {
     if (auto.results().size() != 4) throw new IllegalStateException("Incomplete trial");
     var report = new java.util.LinkedHashMap<>(auto.metrics().report());
     if (study) {
-      if (mode.equals("LIMITED+FF") && scale != AccelerationFeedforward.SELECTED_SCALE) {
+      if (mode.endsWith("+FF") && scale != AccelerationFeedforward.SELECTED_SCALE) {
         throw new IllegalArgumentException("Unexpected FF scale");
       }
       for (var leg : auto.results()) {

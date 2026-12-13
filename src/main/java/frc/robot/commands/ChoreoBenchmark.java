@@ -38,11 +38,12 @@ public final class ChoreoBenchmark extends Command {
   static final double FAST_PLAYBACK = 5.5 / 3.75125;
   private double playback = 1;
   private boolean reverse;
-  private boolean retimed;
+  private boolean retimed, refined;
   private List<BenchmarkTiming> timings;
   void stress(String condition) {
     playback = condition.equals("fast") ? FAST_PLAYBACK : 1;
-    retimed = condition.equals("retimed");
+    refined = condition.equals("refined");
+    retimed = refined || condition.equals("retimed");
     reverse = condition.equals("reversal");
   }
   FeedforwardMetrics metrics() { return metrics; }
@@ -116,6 +117,21 @@ public final class ChoreoBenchmark extends Command {
         pose.getRotation());
   }
 
+  /** Ramp heading feedback through the last 200 ms. Suppress tiny hold corrections only at rest. */
+  static void refine(ChassisSpeeds request, Pose2d estimate, Pose2d goal, double sinceEnd) {
+    double error = goal.getRotation().minus(estimate.getRotation()).getRadians();
+    double blend = MathUtil.clamp(1 + sinceEnd / 0.20, 0, 1);
+    request.omegaRadiansPerSecond =
+        MathUtil.clamp(request.omegaRadiansPerSecond + 4 * blend * error, -5, 5);
+    if (sinceEnd >= 0) {
+      if (distance(estimate, goal) < 0.012) {
+        request.vxMetersPerSecond = 0;
+        request.vyMetersPerSecond = 0;
+      }
+      if (Math.abs(error) < Math.toRadians(0.25)) request.omegaRadiansPerSecond = 0;
+    }
+  }
+
   @Override
   public void initialize() {
     drive.stop();
@@ -133,7 +149,7 @@ public final class ChoreoBenchmark extends Command {
       if (!near(start, drive.getPose(), 0.25, 10)) {
         throw new IllegalStateException("Restart simulation at (2, 4, 0 deg) before running");
       }
-      limiter = constrained ? drive.newSimLimiter() : null;
+      limiter = constrained ? drive.newSimLimiter(refined) : null;
       previousTargets = drive.copyTargets();
       Logger.recordOutput(ROOT + "Constrained", constrained);
       beginLeg();
@@ -183,6 +199,10 @@ public final class ChoreoBenchmark extends Command {
     Logger.recordOutput(ROOT + "TruthErrorMeters", truthError);
     Logger.recordOutput(ROOT + "EstimatedErrorMeters", estimatedError);
     var request = follow(estimated, ref);
+    if (refined) {
+      refine(request, estimated, target, t - duration);
+    }
+    metrics.observe(path.name(), truthError, estimatedError, t, duration, actual, target, sim);
     metrics.read(sim, actual, target, truthError, t, duration, samples == 0);
     metrics.direction(ref.vx, ref.vy);
     if (constrained) drive.runConstrained(request, limiter, scale);

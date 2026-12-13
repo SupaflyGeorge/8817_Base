@@ -240,8 +240,12 @@ public class Drive extends SubsystemBase {
 
   /** Start a fresh sequence from measured speeds and angles, never from a prior auto. */
   public SwerveLimiter newSimLimiter() {
+    return newSimLimiter(false);
+  }
+
+  public SwerveLimiter newSimLimiter(boolean refined) {
     if (Constants.currentMode != Mode.SIM) throw new IllegalStateException("SIM only");
-    return new SwerveLimiter(getModuleStates());
+    return new SwerveLimiter(getModuleStates(), refined);
   }
 
   public void runConstrained(ChassisSpeeds request, SwerveLimiter limiter) {

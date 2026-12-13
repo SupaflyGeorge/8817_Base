@@ -69,7 +69,9 @@ class ChoreoBenchmarkTest {
       }
       for (var r : auto.results()) {
         if (constrained) {
-          assertTrue(r.steerRate() <= SwerveLimiter.STEER_RAD_PER_SEC + 1e-6, r.toString());
+          double cap = timing.equals("refined") ? SwerveLimiter.REFINED_STEER_RATE
+              : SwerveLimiter.STEER_RAD_PER_SEC;
+          assertTrue(r.steerRate() <= cap + 1e-6, r.toString());
           assertTrue(r.wheelStep() <= SwerveLimiter.MAX_STEP + 1e-6, r.toString());
         }
         assertTrue(Double.isFinite(r.rms()));
