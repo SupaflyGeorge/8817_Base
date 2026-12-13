@@ -2,7 +2,10 @@ package frc.robot.subsystems.vision;
 
 import static frc.robot.subsystems.vision.VisionConstants.*;
 
+import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.VecBuilder;
+import edu.wpi.first.math.numbers.N1;
+import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
@@ -45,6 +48,16 @@ public final class Vision extends SubsystemBase {
     }
   }
 
+  VisionIO.VisionIOInputs latest(int camera) {
+    return inputs[camera];
+  }
+
+  static Matrix<N3, N1> deviations(PoseObservation o) {
+    double scale = VisionFilter.scale(o);
+    double xy = 0.03 * scale;
+    return VecBuilder.fill(xy, xy, o.tagCount() > 1 ? 0.06 * scale : 1e6);
+  }
+
   @Override
   public void periodic() {
     if (scene != null) scene.update(sim.pose());
@@ -72,10 +85,7 @@ public final class Vision extends SubsystemBase {
     }
     batch.sort(Comparator.comparingDouble(PoseObservation::timestamp));
     for (var o : batch) {
-      double scale = VisionFilter.scale(o);
-      double xy = 0.03 * scale;
-      double theta = o.tagCount() > 1 ? 0.06 * scale : 1e6;
-      drive.addVisionMeasurement(o.pose().toPose2d(), o.timestamp(), VecBuilder.fill(xy, xy, theta));
+      drive.addVisionMeasurement(o.pose().toPose2d(), o.timestamp(), deviations(o));
       lastFused = o.timestamp();
     }
     Logger.recordOutput("Vision/FusedThisLoop", batch.size());

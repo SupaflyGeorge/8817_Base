@@ -140,10 +140,15 @@ public class RobotContainer {
         break;
     }
 
-    new frc.robot.subsystems.vision.Vision(drive, sim);
+    var vision = new frc.robot.subsystems.vision.Vision(drive, sim);
 
     // Set up auto routines
     autoChooser = new LoggedDashboardChooser<>("Auto Choices", AutoBuilder.buildAutoChooser());
+
+    if (sim != null) {
+      autoChooser.addOption("SIM - Camera Benchmark",
+          new frc.robot.subsystems.vision.LocalizationBenchmark(drive, sim, vision));
+    }
 
     // Set up SysId routines
     autoChooser.addOption(
