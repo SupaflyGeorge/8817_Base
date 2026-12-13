@@ -8,7 +8,7 @@ import frc.robot.generated.TunerConstants;
 public final class AccelerationFeedforward {
   private AccelerationFeedforward() {}
 
-  public static final double SELECTED_SCALE = 1.0;
+  public static final double SELECTED_SCALE = 0.25;
   private static final DCMotor MOTOR = DCMotor.getKrakenX60Foc(1);
 
   // F = ma/4, shaft torque = F*r/G, delta V = R*torque/Kt. Ignore drivetrain losses.

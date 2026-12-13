@@ -20,6 +20,8 @@ final class FeedforwardMetrics {
   private int cycles, brownouts;
   private boolean low, unsettled;
   private Translation2d tangent;
+  private final double[] previousAcceleration = new double[4];
+  private final double[] previousAngle = new double[4];
 
   FeedforwardMetrics(String mode, double scale) {
     Logger.recordOutput(ROOT + "ControllerMode", mode);
@@ -27,9 +29,8 @@ final class FeedforwardMetrics {
   }
 
   void command(int i, double step, double angle, boolean first) {
-    String key = ROOT + "Modules/" + i + "/";
-    Logger.recordOutput(key + "AccelerationMps2", first ? 0 : step / 0.02);
-    Logger.recordOutput(key + "TargetAngleRad", angle);
+    previousAcceleration[i] = first ? 0 : step / 0.02;
+    previousAngle[i] = angle;
   }
 
   void read(MapleDriveSim sim, Pose2d actual, Pose2d target, double error,
@@ -53,7 +54,10 @@ final class FeedforwardMetrics {
     double current = 0;
     for (int i = 0; i < 4; i++) {
       String key = ROOT + "Modules/" + i + "/";
+      // These samples reflect the command that ran over the previous simulation tick.
       var a = sim.telemetry(i);
+      Logger.recordOutput(key + "AccelerationMps2", previousAcceleration[i]);
+      Logger.recordOutput(key + "TargetAngleRad", previousAngle[i]);
       for (int j = 0; j < a.length; j++) {
         if (!Double.isFinite(a[j])) throw new IllegalStateException("Non-finite " + FIELDS[j]);
         Logger.recordOutput(key + FIELDS[j], a[j]);

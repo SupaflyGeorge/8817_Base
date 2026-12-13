@@ -1,10 +1,6 @@
 name: Setpoint study
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'tools/benchmark_trials.py'
-      - '.github/workflows/setpoint-study.yml'
 permissions:
   contents: read
 jobs:

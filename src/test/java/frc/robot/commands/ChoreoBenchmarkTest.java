@@ -55,6 +55,13 @@ class ChoreoBenchmarkTest {
       auto.end(!auto.isFinished());
       assertTrue(auto.isFinished());
       assertEquals(4, auto.results().size());
+      double peakExtra = auto.metrics().report().get("peakExtraVolts");
+      if (scale > 0) {
+        assertTrue(peakExtra > 0 && peakExtra <= scale * AccelerationFeedforward.KA
+            * SwerveLimiter.MAX_STEP / 0.02 + 1e-8);
+      } else {
+        assertEquals(0, peakExtra);
+      }
       for (var r : auto.results()) {
         if (constrained) {
           assertTrue(r.steerRate() <= SwerveLimiter.STEER_RAD_PER_SEC + 1e-6, r.toString());
