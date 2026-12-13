@@ -9,10 +9,12 @@ public final class Intake extends SubsystemBase {
 
   private final IntakeIO io;
   private final IntakeIOInputsAutoLogged inputs = new IntakeIOInputsAutoLogged();
+  private final IntakeDisplay display;
   private Mode mode = Mode.STOW;
 
   public Intake(IntakeIO io) {
     this.io = io;
+    display = io instanceof IntakeIOSim ? new IntakeDisplay() : null;
   }
 
   public void set(Mode mode) {
@@ -36,6 +38,8 @@ public final class Intake extends SubsystemBase {
     Logger.processInputs("Intake", inputs);
     Logger.recordOutput("Intake/Mode", mode.name());
     if (io instanceof IntakeIOSim sim) {
+      display.update(inputs, sim.rollerRad());
+      Logger.recordOutput("Simulation/HopperPieces", sim.hopperPieces());
       Logger.recordOutput("Simulation/PracticePieces", sim.fieldPieces());
       Logger.recordOutput("Simulation/IntakeRoller", sim.rollerPose());
     }
