@@ -19,6 +19,7 @@ public final class SwerveLimiter {
       0.75 * DCMotor.getKrakenX44Foc(1).freeSpeedRadPerSec / TunerConstants.FrontLeft.SteerMotorGearRatio;
   public static final double REFINED_STEER_RATE = 16.0;
   private final double steerRate;
+  private final double alignmentThreshold;
   private final SwerveSetpointGenerator generator;
   private final SwerveDriveKinematics kinematics =
       new SwerveDriveKinematics(Drive.getModuleTranslations());
@@ -31,6 +32,8 @@ public final class SwerveLimiter {
   }
 
   SwerveLimiter(SwerveModuleState[] measured, boolean refined) {
+    // Keep the refined profile unchanged. A 1.2 cm nominal hold correction starts at 0.06 m/s.
+    alignmentThreshold = refined ? 0.12 : 0.04;
     steerRate = refined ? Math.min(REFINED_STEER_RATE, STEER_RAD_PER_SEC) : STEER_RAD_PER_SEC;
     generator = new SwerveSetpointGenerator(
         Drive.configForCurrent(ModuleIOSim.DRIVE_LIMIT_AMPS), steerRate);
@@ -58,7 +61,7 @@ public final class SwerveLimiter {
       Rotation2d direction = desired.angle;
       if (Math.abs(before.speedMetersPerSecond) < 0.20
           && Math.abs(desired.speedMetersPerSecond) < 0.20
-          && launch[i].speedMetersPerSecond > 0.12) {
+          && launch[i].speedMetersPerSecond > alignmentThreshold) {
         // At low speed, aim along the requested vector even if the generator is still braking.
         // Leave wheel speed to the generator and project it onto the bounded steering direction.
         launch[i].optimize(before.angle);

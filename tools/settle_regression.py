@@ -1,7 +1,7 @@
 """Repeat the normal-speed LIMITED test in isolated simulation JVMs."""
 from benchmark_trials import run
 
-SEEDS = range(19000, 19030)
+SEEDS = range(19000, 19060)
 LEGS = ("BenchStraight", "BenchSCurve", "BenchRotate", "BenchEight")
 
 
@@ -21,6 +21,8 @@ def main():
     print("SETTLE full motion passes", len(rows) - len(failures), "of", len(rows))
     print("SETTLE peak steering", max(r["maxSteer"] for r in rows),
           "peak step", max(r["maxStep"] for r in rows))
+    if any(r["maxSteer"] > 22.19 or r["maxStep"] > 0.235361 for r in rows):
+        raise RuntimeError("Constrained command limit exceeded")
 
 
 if __name__ == "__main__":

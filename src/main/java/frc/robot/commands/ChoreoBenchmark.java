@@ -207,8 +207,8 @@ public final class ChoreoBenchmark extends Command {
     var request = follow(estimated, ref);
     if (refined) {
       refine(request, estimated, target, t - duration, ref.alpha);
-    } else if (constrained && t >= duration) {
-      // Keep nominal playback and tracking gains. Only strengthen the final pose hold.
+    } else if (constrained && t >= duration - 0.20) {
+      // Ramp heading authority into the hold without adding angular acceleration feedforward.
       refine(request, estimated, target, t - duration, 0);
     }
 
