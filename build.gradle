@@ -99,6 +99,8 @@ dependencies {
 }
 
 test {
+    // Isolate HAL, PhotonVision, the global MapleSim arena and PathPlanner AutoBuilder per class.
+    forkEvery = 1
     useJUnitPlatform()
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
 }

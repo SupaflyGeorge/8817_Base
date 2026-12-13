@@ -45,6 +45,17 @@ public final class Vision extends SubsystemBase {
     }
   }
 
+  VisionIO.VisionIOInputs latest(int camera) {
+    return inputs[camera];
+  }
+
+  static edu.wpi.first.math.Matrix<edu.wpi.first.math.numbers.N3, edu.wpi.first.math.numbers.N1>
+      deviations(PoseObservation o) {
+    double scale = VisionFilter.scale(o);
+    double xy = 0.03 * scale;
+    return VecBuilder.fill(xy, xy, o.tagCount() > 1 ? 0.06 * scale : 1e6);
+  }
+
   @Override
   public void periodic() {
     if (scene != null) scene.update(sim.pose());
@@ -72,10 +83,7 @@ public final class Vision extends SubsystemBase {
     }
     batch.sort(Comparator.comparingDouble(PoseObservation::timestamp));
     for (var o : batch) {
-      double scale = VisionFilter.scale(o);
-      double xy = 0.03 * scale;
-      double theta = o.tagCount() > 1 ? 0.06 * scale : 1e6;
-      drive.addVisionMeasurement(o.pose().toPose2d(), o.timestamp(), VecBuilder.fill(xy, xy, theta));
+      drive.addVisionMeasurement(o.pose().toPose2d(), o.timestamp(), deviations(o));
       lastFused = o.timestamp();
     }
     Logger.recordOutput("Vision/FusedThisLoop", batch.size());
