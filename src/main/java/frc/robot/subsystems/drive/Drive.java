@@ -235,7 +235,7 @@ public class Drive extends SubsystemBase {
     SwerveModuleState[] setpointStates = kinematics.toSwerveModuleStates(discreteSpeeds);
     SwerveDriveKinematics.desaturateWheelSpeeds(setpointStates, TunerConstants.kSpeedAt12Volts);
 
-    applyStates(discreteSpeeds, setpointStates, false);
+    applyStates(discreteSpeeds, setpointStates, null, 0);
   }
 
   /** Start a fresh sequence from measured speeds and angles, never from a prior auto. */
@@ -245,10 +245,16 @@ public class Drive extends SubsystemBase {
   }
 
   public void runConstrained(ChassisSpeeds request, SwerveLimiter limiter) {
+    runConstrained(request, limiter, 0.0);
+  }
+
+  public void runConstrained(ChassisSpeeds request, SwerveLimiter limiter, double scale) {
+    if (Constants.currentMode != Mode.SIM) throw new IllegalStateException("SIM only");
+    AccelerationFeedforward.checked(scale);
     Logger.recordOutput("SwerveChassisSpeeds/Requested", request);
     var next = limiter.generate(request, edu.wpi.first.wpilibj.RobotController.getBatteryVoltage(),
         getModuleStates());
-    applyStates(next.robotRelativeSpeeds(), next.moduleStates(), true);
+    applyStates(next.robotRelativeSpeeds(), next.moduleStates(), limiter.history.next(next.moduleStates()), scale);
   }
 
   private SwerveModuleState[] lastTargets;
@@ -264,13 +270,14 @@ public class Drive extends SubsystemBase {
   }
 
   private void applyStates(ChassisSpeeds discreteSpeeds, SwerveModuleState[] setpointStates,
-      boolean generated) {
+      double[] acceleration, double scale) {
     Logger.recordOutput("SwerveStates/Setpoints", setpointStates);
     Logger.recordOutput("SwerveChassisSpeeds/Setpoints", discreteSpeeds);
 
     // Send setpoints to modules
     for (int i = 0; i < 4; i++) {
-      if (generated) modules[i].runOrientedSetpoint(setpointStates[i]);
+      if (acceleration != null) modules[i].runOrientedSetpoint(setpointStates[i],
+          acceleration[i] * AccelerationFeedforward.KA * scale);
       else modules[i].runSetpoint(setpointStates[i]);
     }
 

@@ -18,6 +18,10 @@ class ChoreoBenchmarkTest {
   }
 
   static void runBenchmark(boolean constrained) {
+    runBenchmark(constrained, 0);
+  }
+
+  static void runBenchmark(boolean constrained, double scale) {
     assertTrue(HAL.initialize(500, 0));
     SimHooks.pauseTiming();
     try {
@@ -39,7 +43,7 @@ class ChoreoBenchmarkTest {
       DriverStationSim.notifyNewData();
       DriverStation.refreshData();
       assertTrue(DriverStation.isAutonomousEnabled());
-      var auto = new ChoreoBenchmark(drive, sim, constrained);
+      var auto = new ChoreoBenchmark(drive, sim, constrained, scale);
       auto.initialize();
       for (int i = 0; i < 750 && !auto.isFinished(); i++) {
         drive.periodic();
@@ -51,6 +55,13 @@ class ChoreoBenchmarkTest {
       auto.end(!auto.isFinished());
       assertTrue(auto.isFinished());
       assertEquals(4, auto.results().size());
+      double peakExtra = auto.metrics().report().get("peakExtraVolts");
+      if (scale > 0) {
+        assertTrue(peakExtra > 0 && peakExtra <= scale * AccelerationFeedforward.KA
+            * SwerveLimiter.MAX_STEP / 0.02 + 1e-8);
+      } else {
+        assertEquals(0, peakExtra);
+      }
       for (var r : auto.results()) {
         if (constrained) {
           assertTrue(r.steerRate() <= SwerveLimiter.STEER_RAD_PER_SEC + 1e-6, r.toString());

@@ -25,6 +25,10 @@ public final class Vision extends SubsystemBase {
   private final VisionIO[] cameras;
   private final VisionIOInputsAutoLogged[] inputs;
   private final double[] lastFrame;
+  private boolean simDropout;
+  public void simulateDropout(boolean drop) {
+    simDropout = sim != null && drop;
+  }
   private double lastFused = Double.NEGATIVE_INFINITY;
 
   public Vision(Drive drive, MapleDriveSim sim) {
@@ -71,7 +75,7 @@ public final class Vision extends SubsystemBase {
       var accepted = new ArrayList<Pose2d>();
       var rejected = new ArrayList<Pose2d>();
       for (var o : in.poseObservations) {
-        if (o.timestamp() > lastFrame[i] && o.timestamp() >= lastFused
+        if (!simDropout && o.timestamp() > lastFrame[i] && o.timestamp() >= lastFused
             && o.timestamp() > drive.lastPoseResetSeconds() && VisionFilter.accept(o, now)) {
           lastFrame[i] = o.timestamp();
           batch.add(o);

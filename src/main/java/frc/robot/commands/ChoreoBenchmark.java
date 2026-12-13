@@ -32,6 +32,16 @@ public final class ChoreoBenchmark extends Command {
   private double truthSquares, estimatedSquares, peak;
   private boolean finished;
   private final boolean constrained;
+  private final double scale;
+  private final String mode;
+  private FeedforwardMetrics metrics;
+  private double playback = 1;
+  private boolean reverse;
+  void stress(String condition) {
+    playback = condition.equals("fast") ? 5.5 / 3.75125 : 1;
+    reverse = condition.equals("reversal");
+  }
+  FeedforwardMetrics metrics() { return metrics; }
   private SwerveLimiter limiter;
   private SwerveModuleState[] previousTargets;
   private double peakSteerRate, peakWheelStep;
@@ -50,6 +60,13 @@ public final class ChoreoBenchmark extends Command {
   }
 
   public ChoreoBenchmark(Drive drive, MapleDriveSim sim, boolean constrained) {
+    this(drive, sim, constrained, 0);
+  }
+
+  public ChoreoBenchmark(Drive drive, MapleDriveSim sim, boolean constrained, double scale) {
+    this.scale = frc.robot.subsystems.drive.AccelerationFeedforward.checked(scale);
+    if (!constrained && scale != 0) throw new IllegalArgumentException("FF requires limiter");
+    mode = scale > 0 ? "LIMITED+FF" : (constrained ? "LIMITED" : "CONTROL");
     this.constrained = constrained;
     this.drive = drive;
     this.sim = sim;
@@ -98,6 +115,7 @@ public final class ChoreoBenchmark extends Command {
   @Override
   public void initialize() {
     drive.stop();
+    metrics = new FeedforwardMetrics(mode, scale);
     results.clear();
     steeringSquares = wheelStepSquares = trackingSquares = 0;
     transitions = trackingSamples = 0;
@@ -136,8 +154,17 @@ public final class ChoreoBenchmark extends Command {
     if (finished) return;
     var path = paths.get(index);
     double t = timer.get();
-    double duration = path.getTotalTime();
-    var ref = path.sampleAt(Math.min(t, duration), false).orElseThrow();
+    double duration = path.getTotalTime() / playback;
+    var ref = path.sampleAt(Math.min(t * playback, path.getTotalTime()), false).orElseThrow();
+    if (playback != 1) {
+      ref = new SwerveSample(t, ref.x, ref.y, ref.heading, ref.vx * playback, ref.vy * playback,
+          ref.omega * playback, 0, 0, 0, new double[4], new double[4]);
+    }
+    // Return to the same point after a brief signed speed reversal during the straight.
+    if (reverse && index == 0 && t < 0.4) {
+      ref = new SwerveSample(t, 2 + 3 * Math.min(t, 0.4 - t), 4, 0,
+          t < 0.2 ? 3 : -3, 0, 0, 0, 0, 0, new double[4], new double[4]);
+    }
     var target = ref.getPose();
     Pose2d actual = sim.pose();
     Pose2d estimated = drive.getPose();
@@ -147,7 +174,9 @@ public final class ChoreoBenchmark extends Command {
     Logger.recordOutput(ROOT + "TruthErrorMeters", truthError);
     Logger.recordOutput(ROOT + "EstimatedErrorMeters", estimatedError);
     var request = follow(estimated, ref);
-    if (constrained) drive.runConstrained(request, limiter);
+    metrics.read(sim, actual, target, truthError, t, duration, samples == 0);
+    metrics.direction(ref.vx, ref.vy);
+    if (constrained) drive.runConstrained(request, limiter, scale);
     else drive.runVelocity(request);
     var targets = drive.copyTargets();
     for (int i = 0; i < targets.length; i++) {
@@ -156,6 +185,7 @@ public final class ChoreoBenchmark extends Command {
       double step = targets[i].speedMetersPerSecond - previousTargets[i].speedMetersPerSecond;
       peakSteerRate = Math.max(peakSteerRate, Math.abs(rate));
       peakWheelStep = Math.max(peakWheelStep, Math.abs(step));
+      metrics.command(i, step, targets[i].angle.getRadians(), transitions < 4);
       steeringSquares += rate * rate;
       wheelStepSquares += step * step;
       transitions++;
@@ -174,6 +204,7 @@ public final class ChoreoBenchmark extends Command {
     var r = new Result(path.name(), Math.sqrt(truthSquares / samples),
         Math.sqrt(estimatedSquares / samples), peak, truthError, angle, peakSteerRate, peakWheelStep);
     results.add(r);
+    metrics.finishLeg();
     String key = ROOT + path.name() + "/";
     Logger.recordOutput(key + "RmsMeters", r.rms());
     Logger.recordOutput(key + "EstimatedRmsMeters", r.estimatedRms());
@@ -185,7 +216,7 @@ public final class ChoreoBenchmark extends Command {
     Logger.recordOutput(key + "PeakWheelStepMps", peakWheelStep);
     System.out.printf(Locale.ROOT,
         "%s %s %s | tracking RMS %.3f m | estimated RMS %.3f m | peak %.3f m | endpoint %.3f m | yaw %.2f deg | steer %.2f rad/s | wheel step %.3f m/s%n",
-        constrained ? "LIMITED" : "CONTROL",
+        mode,
         path.name(), r.pass() ? "PASS" : "FAIL", r.rms(), r.estimatedRms(), peak, truthError, angle,
         peakSteerRate, peakWheelStep);
     if (++index == paths.size()) finished = true;
@@ -207,12 +238,13 @@ public final class ChoreoBenchmark extends Command {
       double rms = Math.sqrt(trackingSquares / trackingSamples);
       double steering = Math.sqrt(steeringSquares / transitions);
       double wheelStep = Math.sqrt(wheelStepSquares / transitions);
+      metrics.finish(rms, steering, wheelStep, results);
       Logger.recordOutput(ROOT + "MotionRmsMeters", rms);
       Logger.recordOutput(ROOT + "SteerRequestRmsRadPerSec", steering);
       Logger.recordOutput(ROOT + "WheelStepRmsMps", wheelStep);
       System.out.printf(Locale.ROOT,
           "%s TOTAL | motion RMS %.5f m | steering RMS %.3f rad/s | wheel step RMS %.5f m/s%n",
-          constrained ? "LIMITED" : "CONTROL", rms, steering, wheelStep);
+          mode, rms, steering, wheelStep);
       Logger.recordOutput(ROOT + "Status", "Complete");
       Logger.recordOutput(ROOT + "Passed", results.stream().allMatch(Result::pass));
     }
