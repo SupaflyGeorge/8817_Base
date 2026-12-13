@@ -1,0 +1,47 @@
+name: Retiming study
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/retiming-study.yml'
+      - 'tools/retiming_study.py'
+      - 'tools/benchmark_trials.py'
+      - '**/BenchmarkTrial.java'
+      - '**/BenchmarkTiming.java'
+      - '**/VisionIOPhotonVisionSim.java'
+permissions:
+  contents: read
+jobs:
+  trials:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: bash gradlew benchmarkClasspath
+      - run: python3 tools/retiming_study.py --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retimed-${{ matrix.shard }}
+          path: build/benchmark/retimed*.csv
+          if-no-files-found: error
+  summary:
+    needs: trials
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: build/benchmark
+          pattern: retimed-*
+          merge-multiple: true
+      - run: python3 -c "from retiming_study import summarize; summarize()"
+        working-directory: tools

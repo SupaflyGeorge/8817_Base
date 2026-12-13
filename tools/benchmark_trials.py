@@ -19,12 +19,14 @@ STRESS = ("11V", "10V", "slick", "grip", "heavy", "light", "latency", "dropout",
 
 
 def trial(spec):
-    mode, scale, condition, seed = spec
+    mode, scale, condition, seed, *extra = spec
+    settings = extra[0] if extra else {}
     env = os.environ.copy()
     for key in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "PATH"):
         env[key] = str(NATIVE) + os.pathsep + env.get(key, "")
     cmd = ["java", "-Xmx768m", "-XX:TieredStopAtLevel=1", "-XX:ActiveProcessorCount=2",
-           "-Djava.library.path=" + str(NATIVE), "@build/benchmark/java.args",
+           "-Djava.library.path=" + str(NATIVE),
+           *(f"-Dbench.{k}={v}" for k, v in settings.items()), "@build/benchmark/java.args",
            "frc.robot.commands.BenchmarkTrial", mode, str(scale), condition, str(seed)]
     process = subprocess.run(cmd, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, timeout=100)
@@ -34,7 +36,7 @@ def trial(spec):
     row = json.loads(lines[-1].split(" ", 1)[1])
     if not all(map(math.isfinite, row.values())):
         raise ValueError(spec)
-    return dict(mode=mode, scale=scale, condition=condition, seed=seed, **row)
+    return dict(mode=mode, scale=scale, condition=condition, seed=seed, **settings, **row)
 
 
 def run(specs, name):
