@@ -1,16 +1,11 @@
 package frc.robot.commands;
 
-import static edu.wpi.first.units.Units.MetersPerSecond;
+import static frc.robot.commands.TrajectoryDemand.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import choreo.trajectory.SwerveSample;
 import edu.wpi.first.hal.HAL;
-import edu.wpi.first.math.system.plant.DCMotor;
-import frc.robot.generated.TunerConstants;
-import frc.robot.subsystems.drive.Drive;
-import frc.robot.subsystems.drive.ModuleIOSim;
 import frc.robot.subsystems.drive.RobotPhysics;
-import frc.robot.subsystems.drive.SwerveLimiter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,60 +16,30 @@ import org.junit.jupiter.api.Test;
 
 /** Sampled reference demands only. No follower, vision, or simulated robot state. */
 class TrajectoryFeasibilityTest {
-  private static final double GRIP = RobotPhysics.WHEEL_COF * 9.80665;
 
   @BeforeAll
   static void initialize() {
     HAL.initialize(500, 0);
   }
 
-  private static class Model {
-    static final double RADIUS = TunerConstants.FrontLeft.WheelRadius;
-    static final DCMotor MOTOR =
-        DCMotor.getKrakenX60Foc(1).withReduction(TunerConstants.FrontLeft.DriveMotorGearRatio);
-    static final double[] LIMITS = {
-      GRIP, TunerConstants.kSpeedAt12Volts.in(MetersPerSecond), SwerveLimiter.STEER_RAD_PER_SEC,
-      RobotPhysics.MASS_KG * GRIP / 4, ModuleIOSim.DRIVE_LIMIT_AMPS, 12
-    };
-  }
-
-  // Columns are COM acceleration, wheel speed, steering rate, contact force, current, voltage.
-  private static double[] demand(SwerveSample s, double rate) {
-    double c = Math.cos(s.heading);
-    double h = Math.sin(s.heading);
-    double vx = (c * s.vx + h * s.vy) * rate;
-    double vy = (c * s.vy - h * s.vx) * rate;
-    double ax = (c * s.ax + h * s.ay) * rate * rate;
-    double ay = (c * s.ay - h * s.ax) * rate * rate;
-    double w = s.omega * rate;
-    double alpha = s.alpha * rate * rate;
-    double[] peaks = {Math.hypot(ax, ay), 0, 0, 0, 0, 0};
-    var modules = Drive.getModuleTranslations();
-    double sumR2 = Arrays.stream(modules).mapToDouble(r -> r.getNorm() * r.getNorm()).sum();
-    double momentScale = RobotPhysics.YAW_INERTIA_KG_M2 * alpha / sumR2;
-    for (var r : modules) {
-      double x = r.getX();
-      double y = r.getY();
-      double u = vx - w * y;
-      double v = vy + w * x;
-      double speed = Math.hypot(u, v);
-      // Derivative in the rotating chassis frame.
-      double du = ax + w * vy - alpha * y;
-      double dv = ay - w * vx + alpha * x;
-      double steer = speed < 0.05 ? 0 : Math.abs(u * dv - v * du) / (speed * speed);
-      // Equal translation shares plus a tangential yaw couple on a symmetric chassis.
-      double fx = RobotPhysics.MASS_KG * ax / 4 - momentScale * y;
-      double fy = RobotPhysics.MASS_KG * ay / 4 + momentScale * x;
-      double force = Math.hypot(fx, fy);
-      double longitudinal = speed < 1e-9 ? force : (fx * u + fy * v) / speed;
-      double torque = longitudinal * Model.RADIUS;
-      peaks[1] = Math.max(peaks[1], speed);
-      peaks[2] = Math.max(peaks[2], steer);
-      peaks[3] = Math.max(peaks[3], force);
-      peaks[4] = Math.max(peaks[4], Math.abs(Model.MOTOR.getCurrent(torque)));
-      peaks[5] = Math.max(peaks[5], Math.abs(Model.MOTOR.getVoltage(torque, speed / Model.RADIUS)));
+  @Test
+  void retimedLegsPreserveEndpointsAndRespectSampledLimits() {
+    double total = 0;
+    for (var path : ChoreoBenchmark.loadPaths()) {
+      var plan = BenchmarkTiming.plan(path);
+      total += plan.duration();
+      assertTrue(plan.duration() >= path.getTotalTime() / ChoreoBenchmark.FAST_PLAYBACK - 1e-8);
+      assertEquals(path.getInitialPose(false).orElseThrow(), plan.sample(0).getPose());
+      assertEquals(path.getFinalPose(false).orElseThrow(), plan.sample(plan.duration() + 1).getPose());
+      for (double t = 0; t < plan.duration(); t += 0.001) {
+        var values = demand(plan.sample(t), 1);
+        for (int i = 0; i < values.length; i++) {
+          assertTrue(values[i] <= Model.LIMITS[i],
+              path.name() + " t=" + t + " metric=" + i + " demand=" + values[i]);
+        }
+      }
     }
-    return peaks;
+    assertTrue(total < 12);
   }
 
   @Test
