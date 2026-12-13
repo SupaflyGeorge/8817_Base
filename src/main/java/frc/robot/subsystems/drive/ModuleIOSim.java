@@ -12,7 +12,7 @@ import static edu.wpi.first.units.Units.*;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.wpilibj.Timer;
+import java.util.function.Supplier;
 import frc.robot.generated.TunerConstants;
 import org.ironmaple.simulation.drivesims.SwerveModuleSimulation;
 import org.ironmaple.simulation.motorsims.SimulatedMotorController.GenericMotorController;
@@ -26,7 +26,10 @@ public class ModuleIOSim implements ModuleIO {
   private final double driveKv =
       TunerConstants.FrontLeft.DriveMotorGearRatio / DCMotor.getKrakenX60Foc(1).KvRadPerSecPerVolt;
 
-  public ModuleIOSim(SwerveModuleSimulation module) {
+  private final Supplier<double[]> timestamps;
+
+  public ModuleIOSim(SwerveModuleSimulation module, Supplier<double[]> timestamps) {
+    this.timestamps = timestamps;
     this.module = module;
     driveMotor = module.useGenericMotorControllerForDrive().withCurrentLimit(Amps.of(80));
     turnMotor = module.useGenericControllerForSteer().withCurrentLimit(Amps.of(40));
@@ -47,9 +50,17 @@ public class ModuleIOSim implements ModuleIO {
     inputs.turnVelocityRadPerSec = module.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
     inputs.turnAppliedVolts = module.getSteerMotorAppliedVoltage().in(Volts);
     inputs.turnCurrentAmps = Math.abs(module.getSteerMotorStatorCurrent().in(Amps));
-    inputs.odometryTimestamps = new double[] {Timer.getFPGATimestamp()};
-    inputs.odometryDrivePositionsRad = new double[] {inputs.drivePositionRad};
-    inputs.odometryTurnPositions = new Rotation2d[] {inputs.turnPosition};
+    inputs.odometryTimestamps = timestamps.get().clone();
+    int count = inputs.odometryTimestamps.length;
+    inputs.odometryDrivePositionsRad = new double[count];
+    inputs.odometryTurnPositions = new Rotation2d[count];
+    var wheel = module.getCachedDriveWheelFinalPositions();
+    var steer = module.getCachedSteerAbsolutePositions();
+    for (int i = 0; i < count; i++) {
+      int j = MapleDriveSim.index(i);
+      inputs.odometryDrivePositionsRad[i] = wheel[j].in(Radians);
+      inputs.odometryTurnPositions[i] = steer[j];
+    }
   }
 
   @Override

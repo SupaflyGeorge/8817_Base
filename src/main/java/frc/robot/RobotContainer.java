@@ -38,12 +38,40 @@ public class RobotContainer {
   private final Drive drive;
   private MapleDriveSim sim;
 
+  private final ErrorStats highRate = new ErrorStats();
+  private final ErrorStats baseline = new ErrorStats();
+
+  private static class ErrorStats {
+    private double peak, sum;
+    private long count;
+
+    void reset() {
+      peak = sum = 0;
+      count = 0;
+    }
+
+    void record(String prefix, Pose2d estimate, Pose2d truth) {
+      double error = estimate.getTranslation().getDistance(truth.getTranslation());
+      if (edu.wpi.first.wpilibj.DriverStation.isEnabled()) {
+        peak = Math.max(peak, error);
+        sum += error;
+        count++;
+      }
+      Logger.recordOutput(prefix + "PositionErrorMeters", error);
+      Logger.recordOutput(prefix + "MaxPositionErrorMeters", peak);
+      Logger.recordOutput(prefix + "MeanPositionErrorMeters", count == 0 ? 0 : sum / count);
+      Logger.recordOutput(prefix + "HeadingErrorDegrees",
+          estimate.getRotation().minus(truth.getRotation()).getDegrees());
+    }
+  }
+
   public void simulationPeriodic() {
     if (sim == null) return;
     // Compare the same tick before advancing the physics.
     Logger.recordOutput("Simulation/GroundTruth", sim.pose());
-    Logger.recordOutput("Simulation/PositionErrorMeters",
-        drive.getPose().getTranslation().getDistance(sim.pose().getTranslation()));
+    Logger.recordOutput("Simulation/Baseline50Hz/Pose", sim.baselinePose());
+    highRate.record("Simulation/", drive.getPose(), sim.pose());
+    baseline.record("Simulation/Baseline50Hz/", sim.baselinePose(), sim.pose());
     sim.step();
   }
 
@@ -152,6 +180,16 @@ public class RobotContainer {
                 () -> -controller.getLeftY(),
                 () -> -controller.getLeftX(),
                 () -> Rotation2d.kZero));
+
+    if (sim != null) {
+      // Reset the estimates and counters without teleporting the simulated chassis.
+      controller.y().onTrue(Commands.runOnce(() -> {
+        drive.setPose(sim.pose());
+        sim.resetBaseline();
+        highRate.reset();
+        baseline.reset();
+      }, drive).ignoringDisable(true));
+    }
 
     // Switch to X pattern when X button is pressed
     controller.x().onTrue(Commands.runOnce(drive::stopWithX, drive));
