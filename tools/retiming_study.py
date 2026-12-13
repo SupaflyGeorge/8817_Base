@@ -8,7 +8,7 @@ from benchmark_trials import OUT, limits, run
 
 MODES = ("CONTROL", "LIMITED", "LIMITED+FF", "REFINED", "REFINED+FF")
 LEGS = ("BenchStraight", "BenchSCurve", "BenchRotate", "BenchEight")
-SEEDS = range(17200, 17230)
+SEEDS = range(17300, 17330)
 
 
 def settings(seed):
@@ -70,6 +70,7 @@ def summarize():
         r = data[mode, worst]
         print(f"EIGHT {mode} seed={worst} rms={r['BenchEightRmsM']:.4f} peak={r['BenchEightPeakM']:.4f} "
               f"at={r['BenchEightPeakTimeS']:.2f}s estimated={r['BenchEightEstimatedAtPeakM']:.4f} "
+              f"lowResponse={r['BenchEightLowResponseSeconds']:.2f}s "
               f"saturated={r['BenchEightSaturatedAtPeak']} speedLag={r['BenchEightSpeedLagAtPeakMps']:.3f}")
         print(f"STEER {mode} measuredMean={st.mean(r['measuredSteer'] for r in rows):.3f} "
               f"peakCommand={max(r['maxSteer'] for r in rows):.3f} "

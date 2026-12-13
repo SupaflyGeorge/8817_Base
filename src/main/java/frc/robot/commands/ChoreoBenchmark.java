@@ -208,9 +208,11 @@ public final class ChoreoBenchmark extends Command {
     if (refined) {
       refine(request, estimated, target, t - duration, ref.alpha);
     }
-    metrics.observe(path.name(), truthError, estimatedError, t, duration, actual, target, estimated, sim);
+
     metrics.read(sim, actual, target, truthError, t, duration, samples == 0);
     metrics.direction(ref.vx, ref.vy);
+    metrics.observe(path.name(), truthError, estimatedError, t, duration, actual, target, estimated,
+        sim, Math.hypot(request.vxMetersPerSecond, request.vyMetersPerSecond));
     if (constrained) drive.runConstrained(request, limiter, scale);
     else drive.runVelocity(request);
     var targets = drive.copyTargets();

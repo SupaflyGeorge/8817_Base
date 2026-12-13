@@ -19,6 +19,7 @@ public final class SwerveLimiter {
       0.75 * DCMotor.getKrakenX44Foc(1).freeSpeedRadPerSec / TunerConstants.FrontLeft.SteerMotorGearRatio;
   public static final double REFINED_STEER_RATE = 16.0;
   private final double steerRate;
+  private final boolean refined;
   private final SwerveSetpointGenerator generator;
   private final SwerveDriveKinematics kinematics =
       new SwerveDriveKinematics(Drive.getModuleTranslations());
@@ -31,6 +32,7 @@ public final class SwerveLimiter {
   }
 
   SwerveLimiter(SwerveModuleState[] measured, boolean refined) {
+    this.refined = refined;
     steerRate = refined ? Math.min(REFINED_STEER_RATE, STEER_RAD_PER_SEC) : STEER_RAD_PER_SEC;
     generator = new SwerveSetpointGenerator(
         Drive.configForCurrent(ModuleIOSim.DRIVE_LIMIT_AMPS), steerRate);
@@ -48,13 +50,23 @@ public final class SwerveLimiter {
   SwerveSetpoint generate(ChassisSpeeds request, double voltage, SwerveModuleState[] measured) {
     // Pass continuous robot-relative speeds. PathPlanner discretizes internally.
     var candidate = generator.generateSetpoint(previous, request, null, DT, voltage);
+    var launch = refined ? kinematics.toSwerveModuleStates(request) : null;
     var states = new SwerveModuleState[measured.length];
     double maxAngle = steerRate * DT;
     for (int i = 0; i < states.length; i++) {
       var before = previous.moduleStates()[i];
       var desired = candidate.moduleStates()[i];
       // Guard the final angular step, including near-zero wheel speeds and angle wrap.
-      double delta = desired.angle.minus(before.angle).getRadians();
+      Rotation2d direction = desired.angle;
+      if (launch != null && Math.abs(before.speedMetersPerSecond) < 0.20
+          && Math.abs(desired.speedMetersPerSecond) < 0.20
+          && launch[i].speedMetersPerSecond > 0.12) {
+        // At low speed, aim along the requested vector even if the generator is still braking.
+        // Leave wheel speed to the generator and project it onto the bounded steering direction.
+        launch[i].optimize(before.angle);
+        direction = launch[i].angle;
+      }
+      double delta = direction.minus(before.angle).getRadians();
       Rotation2d angle = before.angle.plus(Rotation2d.fromRadians(
           MathUtil.clamp(delta, -maxAngle, maxAngle)));
       // Project onto the scheduled direction, then compensate measured steering lag once.
