@@ -24,7 +24,18 @@ class MapleDriveSimTest {
     for (int i = 0; i < 4; i++) {
       sim.module(i).updateInputs(inputs);
       assertTrue(inputs.drivePositionRad > 5);
-      assertEquals(1, inputs.odometryDrivePositionsRad.length);
+      assertEquals(5, inputs.odometryDrivePositionsRad.length);
+      var batch = new GyroIO.GyroIOInputs();
+      sim.updateInputs(batch);
+      assertArrayEquals(batch.odometryYawTimestamps, inputs.odometryTimestamps);
+      assertEquals(5, inputs.odometryTurnPositions.length);
+      assertEquals(inputs.drivePositionRad, inputs.odometryDrivePositionsRad[4], 1e-8);
+      assertEquals(inputs.turnPosition, inputs.odometryTurnPositions[4]);
+      assertEquals(batch.yawPosition, batch.odometryYawPositions[4]);
+      for (int j = 1; j < 5; j++) {
+        assertEquals(0.004, inputs.odometryTimestamps[j] - inputs.odometryTimestamps[j - 1], 1e-8);
+        assertTrue(inputs.odometryDrivePositionsRad[j] > inputs.odometryDrivePositionsRad[j - 1]);
+      }
     }
     // A straight-only smoke test never exercises the steering motor.
     for (int tick = 0; tick < 3000; tick++) {
@@ -54,7 +65,9 @@ class MapleDriveSimTest {
     var gyro = new GyroIO.GyroIOInputs();
     sim.updateInputs(gyro);
     assertTrue(gyro.connected);
-    assertEquals(1, gyro.odometryYawPositions.length);
+    assertEquals(5, gyro.odometryYawPositions.length);
+    sim.resetBaseline();
+    assertEquals(sim.pose(), sim.baselinePose());
     assertTrue(Double.isFinite(gyro.yawPosition.getRadians()));
   }
 }
