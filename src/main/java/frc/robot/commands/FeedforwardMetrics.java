@@ -38,6 +38,13 @@ final class FeedforwardMetrics {
       if (maxMeasured < 0.25) report.merge(leg + "LowResponseSeconds", 0.02, Double::sum);
     }
     if (t > duration) {
+      report.put(leg + "EstimatedEndpointM", estimate);
+      report.put(leg + "EstimatorGapM",
+          actual.getTranslation().getDistance(estimated.getTranslation()));
+      report.put(leg + "FinalRequestMps", requestMps);
+      double maxSpeed = 0;
+      for (int i = 0; i < 4; i++) maxSpeed = Math.max(maxSpeed, Math.abs(sim.telemetry(i)[8]));
+      report.put(leg + "FinalMaxWheelMps", maxSpeed);
       report.put(leg + "FinalEstimateYawErrorDeg",
           Math.abs(actual.getRotation().minus(estimated.getRotation()).getDegrees()));
       report.merge(leg + "HoldYawPeakDeg",

@@ -70,7 +70,7 @@ public final class BenchmarkTrial {
     auto.end(!auto.isFinished());
     if (auto.results().size() != 4) throw new IllegalStateException("Incomplete trial");
     var report = new java.util.LinkedHashMap<>(auto.metrics().report());
-    if (study) {
+    if (study || condition.equals("normal")) {
       if (mode.endsWith("+FF") && scale != AccelerationFeedforward.SELECTED_SCALE) {
         throw new IllegalArgumentException("Unexpected FF scale");
       }

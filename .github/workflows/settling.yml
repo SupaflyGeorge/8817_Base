@@ -1,0 +1,30 @@
+name: Settling
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/settling.yml'
+      - 'tools/settle_regression.py'
+      - '**/ChoreoBenchmark.java'
+      - '**/SwerveLimiter.java'
+      - '**/BenchmarkTrial.java'
+permissions:
+  contents: read
+jobs:
+  repeat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: bash gradlew benchmarkClasspath
+      - run: python3 tools/settle_regression.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settling
+          path: build/benchmark/settling.csv

@@ -1,0 +1,24 @@
+"""Repeat the normal-speed LIMITED test in isolated simulation JVMs."""
+from benchmark_trials import run
+
+SEEDS = range(19000, 19030)
+LEGS = ("BenchStraight", "BenchSCurve", "BenchRotate", "BenchEight")
+
+
+def main():
+    rows = run([("LIMITED", 0, "normal", seed) for seed in SEEDS], "settling")
+    for leg in LEGS:
+        worst = max(rows, key=lambda r: r[leg + "EndpointM"])
+        misses = [r for r in rows if r[leg + "EndpointM"] >= 0.05 or r[leg + "YawDeg"] >= 2
+                  or max(r[leg + "RmsM"], r[leg + "EstimatedRmsM"]) >= 0.20]
+        print("SETTLE", leg, "misses", len(misses), "maxEndpoint", worst[leg + "EndpointM"])
+        for row in misses or [worst]:
+            print("DETAIL", leg, row["seed"], *(k + "=" + str(round(row[leg+k], 5)) for k in
+                  ("EndpointM", "EstimatedEndpointM", "EstimatorGapM", "FinalRequestMps",
+                   "FinalMaxWheelMps", "YawDeg", "RmsM", "LowResponseSeconds")))
+    print("SETTLE peak steering", max(r["maxSteer"] for r in rows),
+          "peak step", max(r["maxStep"] for r in rows))
+
+
+if __name__ == "__main__":
+    main()
