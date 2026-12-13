@@ -95,6 +95,18 @@ public class Drive extends SubsystemBase {
         new SwerveModulePosition(),
         new SwerveModulePosition()
       };
+  private double resetTime = Double.NEGATIVE_INFINITY;
+  private final edu.wpi.first.math.kinematics.SwerveDriveOdometry wheelsOnly =
+      new edu.wpi.first.math.kinematics.SwerveDriveOdometry(kinematics, rawGyroRotation, lastModulePositions);
+
+  public Pose2d wheelPose() {
+    return wheelsOnly.getPoseMeters();
+  }
+
+  public double lastPoseResetSeconds() {
+    return resetTime;
+  }
+
   private SwerveDrivePoseEstimator poseEstimator =
       new SwerveDrivePoseEstimator(kinematics, rawGyroRotation, lastModulePositions, Pose2d.kZero);
 
@@ -201,6 +213,7 @@ public class Drive extends SubsystemBase {
       }
 
       // Apply update
+      wheelsOnly.update(rawGyroRotation, modulePositions);
       poseEstimator.updateWithTime(sampleTimestamps[i], rawGyroRotation, modulePositions);
     }
 
@@ -325,6 +338,8 @@ public class Drive extends SubsystemBase {
 
   /** Resets the current odometry pose. */
   public void setPose(Pose2d pose) {
+    resetTime = Logger.getTimestamp() / 1e6;
+    wheelsOnly.resetPosition(rawGyroRotation, getModulePositions(), pose);
     poseEstimator.resetPosition(rawGyroRotation, getModulePositions(), pose);
   }
 
