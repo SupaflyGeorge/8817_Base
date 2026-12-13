@@ -19,6 +19,7 @@ import org.ironmaple.simulation.motorsims.SimulatedMotorController.GenericMotorC
 
 /** One module on the shared MapleSim chassis. The arena advances all four together. */
 public class ModuleIOSim implements ModuleIO {
+  static final double DRIVE_LIMIT_AMPS = 80.0;
   private final SwerveModuleSimulation module;
   private final GenericMotorController driveMotor;
   private final GenericMotorController turnMotor;
@@ -31,7 +32,7 @@ public class ModuleIOSim implements ModuleIO {
   public ModuleIOSim(SwerveModuleSimulation module, Supplier<double[]> timestamps) {
     this.timestamps = timestamps;
     this.module = module;
-    driveMotor = module.useGenericMotorControllerForDrive().withCurrentLimit(Amps.of(80));
+    driveMotor = module.useGenericMotorControllerForDrive().withCurrentLimit(Amps.of(DRIVE_LIMIT_AMPS));
     turnMotor = module.useGenericControllerForSteer().withCurrentLimit(Amps.of(40));
     turn.enableContinuousInput(-Math.PI, Math.PI);
   }

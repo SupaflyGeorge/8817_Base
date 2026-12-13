@@ -6,6 +6,8 @@ import choreo.trajectory.Trajectory;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.math.kinematics.SwerveModuleState;
+import frc.robot.subsystems.drive.SwerveLimiter;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.drive.Drive;
@@ -29,6 +31,10 @@ public final class ChoreoBenchmark extends Command {
   private int index, samples;
   private double truthSquares, estimatedSquares, peak;
   private boolean finished;
+  private final boolean constrained;
+  private SwerveLimiter limiter;
+  private SwerveModuleState[] previousTargets;
+  private double peakSteerRate, peakWheelStep;
 
   record Result(String name, double rms, double estimatedRms, double peak,
       double endpoint, double headingDeg) {
@@ -38,6 +44,11 @@ public final class ChoreoBenchmark extends Command {
   }
 
   public ChoreoBenchmark(Drive drive, MapleDriveSim sim) {
+    this(drive, sim, false);
+  }
+
+  public ChoreoBenchmark(Drive drive, MapleDriveSim sim, boolean constrained) {
+    this.constrained = constrained;
     this.drive = drive;
     this.sim = sim;
     addRequirements(drive);
@@ -95,6 +106,9 @@ public final class ChoreoBenchmark extends Command {
       if (!near(start, drive.getPose(), 0.25, 10)) {
         throw new IllegalStateException("Restart simulation at (2, 4, 0 deg) before running");
       }
+      limiter = constrained ? drive.newSimLimiter() : null;
+      previousTargets = drive.copyTargets();
+      Logger.recordOutput(ROOT + "Constrained", constrained);
       beginLeg();
     } catch (RuntimeException ex) {
       finished = true;
@@ -104,6 +118,7 @@ public final class ChoreoBenchmark extends Command {
   }
 
   private void beginLeg() {
+    peakSteerRate = peakWheelStep = 0;
     samples = 0;
     truthSquares = estimatedSquares = peak = 0;
     var path = paths.get(index);
@@ -127,7 +142,17 @@ public final class ChoreoBenchmark extends Command {
     Logger.recordOutput("Odometry/TrajectorySetpoint", target);
     Logger.recordOutput(ROOT + "TruthErrorMeters", truthError);
     Logger.recordOutput(ROOT + "EstimatedErrorMeters", estimatedError);
-    drive.runVelocity(follow(estimated, ref));
+    var request = follow(estimated, ref);
+    if (constrained) drive.runConstrained(request, limiter);
+    else drive.runVelocity(request);
+    var targets = drive.copyTargets();
+    for (int i = 0; i < targets.length; i++) {
+      double angleStep = targets[i].angle.minus(previousTargets[i].angle).getRadians();
+      peakSteerRate = Math.max(peakSteerRate, Math.abs(angleStep) / 0.020);
+      peakWheelStep = Math.max(peakWheelStep, Math.abs(
+          targets[i].speedMetersPerSecond - previousTargets[i].speedMetersPerSecond));
+    }
+    previousTargets = targets;
     if (t <= duration) {
       samples++;
       truthSquares += truthError * truthError;
@@ -146,9 +171,13 @@ public final class ChoreoBenchmark extends Command {
     Logger.recordOutput(key + "EndpointMeters", truthError);
     Logger.recordOutput(key + "HeadingErrorDeg", angle);
     Logger.recordOutput(key + "Passed", r.pass());
+    Logger.recordOutput(key + "PeakSteerRequestRadPerSec", peakSteerRate);
+    Logger.recordOutput(key + "PeakWheelStepMps", peakWheelStep);
     System.out.printf(Locale.ROOT,
-        "%s %s | tracking RMS %.3f m | estimated RMS %.3f m | peak %.3f m | endpoint %.3f m | yaw %.2f deg%n",
-        path.name(), r.pass() ? "PASS" : "FAIL", r.rms(), r.estimatedRms(), peak, truthError, angle);
+        "%s %s %s | tracking RMS %.3f m | estimated RMS %.3f m | peak %.3f m | endpoint %.3f m | yaw %.2f deg | steer %.2f rad/s | wheel step %.3f m/s%n",
+        constrained ? "LIMITED" : "CONTROL",
+        path.name(), r.pass() ? "PASS" : "FAIL", r.rms(), r.estimatedRms(), peak, truthError, angle,
+        peakSteerRate, peakWheelStep);
     if (++index == paths.size()) finished = true;
     else beginLeg();
   }
@@ -160,6 +189,7 @@ public final class ChoreoBenchmark extends Command {
 
   @Override
   public void end(boolean interrupted) {
+    limiter = null;
     timer.stop();
     drive.stop();
     if (interrupted) Logger.recordOutput(ROOT + "Status", "Interrupted");

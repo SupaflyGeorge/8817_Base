@@ -148,6 +148,8 @@ public class RobotContainer {
     if (sim != null) {
       autoChooser.addOption("SIM - Choreo Benchmark",
           new frc.robot.commands.ChoreoBenchmark(drive, sim));
+      autoChooser.addOption("SIM - Choreo Constrained",
+          new frc.robot.commands.ChoreoBenchmark(drive, sim, true));
       autoChooser.addOption("SIM - Camera Benchmark",
           new frc.robot.subsystems.vision.LocalizationBenchmark(drive, sim, vision));
     }

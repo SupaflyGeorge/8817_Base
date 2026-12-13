@@ -12,6 +12,10 @@ import org.junit.jupiter.api.Test;
 class ChoreoBenchmarkTest {
   @Test
   void tracksAllFourLegsUsingVisionWithoutPoseResets() {
+    runBenchmark(false);
+  }
+
+  static void runBenchmark(boolean constrained) {
     assertTrue(HAL.initialize(500, 0));
     SimHooks.pauseTiming();
     try {
@@ -26,7 +30,7 @@ class ChoreoBenchmarkTest {
       var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
       drive.setPose(sim.pose());
       var vision = new Vision(drive, sim);
-      var auto = new ChoreoBenchmark(drive, sim);
+      var auto = new ChoreoBenchmark(drive, sim, constrained);
       auto.initialize();
       for (int i = 0; i < 750 && !auto.isFinished(); i++) {
         drive.periodic();
