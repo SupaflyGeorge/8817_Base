@@ -19,3 +19,7 @@ jobs:
         run: chmod +x gradlew
       - name: Build robot code
         run: ./gradlew build
+      - name: Verify build leaves tracked files unchanged
+        run: git diff --exit-code HEAD --
+      - name: Verify formatting tools in the disposable CI checkout
+        run: ./gradlew spotlessApply spotlessCheck

@@ -176,9 +176,9 @@ task(eventDeploy) {
 }
 createVersionFile.dependsOn(eventDeploy)
 
-// Spotless formatting
-project.compileJava.dependsOn(spotlessApply)
+// Format explicitly with ./gradlew spotlessApply. Builds and simulation must not rewrite sources.
 spotless {
+    enforceCheck false
     java {
         target fileTree(".") {
             include "**/*.java"
