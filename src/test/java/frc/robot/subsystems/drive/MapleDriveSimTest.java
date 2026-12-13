@@ -71,7 +71,7 @@ class MapleDriveSimTest {
     assertEquals(sim.pose(), sim.baselinePose());
     assertTrue(Double.isFinite(gyro.yawPosition.getRadians()));
 
-    // Exercise the same Drive -> modules -> arena -> gyro -> estimator path as teleop.
+    // Exercise the chassis directly before testing joystick commands.
     var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
     drive.periodic();
     var start = sim.pose();
@@ -85,5 +85,37 @@ class MapleDriveSimTest {
     double estimated = drive.getRotation().minus(start.getRotation()).getDegrees();
     assertTrue(actual < -30, "MapleSim clockwise angle: " + actual);
     assertEquals(actual, estimated, 8.0, "Estimated turn should follow the simulated chassis");
+
+    var controller = new edu.wpi.first.wpilibj.XboxController(0);
+    var joystick = new edu.wpi.first.wpilibj.simulation.XboxControllerSim(controller);
+    var command = frc.robot.commands.DriveCommands.joystickDrive(
+        drive, () -> -controller.getLeftY(), () -> -controller.getLeftX(), () -> -controller.getRightX());
+    for (double stick : new double[] {0.5, 1.0, -0.5, -1.0}) {
+      joystick.setRightX(0);
+      joystick.notifyNewData();
+      edu.wpi.first.wpilibj.DriverStation.refreshData();
+      for (int tick = 0; tick < 50; tick++) {
+        command.execute();
+        sim.step();
+        drive.periodic();
+      }
+      joystick.setRightX(stick);
+      joystick.notifyNewData();
+      edu.wpi.first.wpilibj.DriverStation.refreshData();
+      assertEquals(stick, controller.getRightX(), 0.01);
+      double turn = 0;
+      double odometry = 0;
+      for (int tick = 0; tick < 50; tick++) {
+        var before = sim.pose().getRotation();
+        var estimate = drive.getRotation();
+        command.execute();
+        sim.step();
+        drive.periodic();
+        turn += sim.pose().getRotation().minus(before).getRadians();
+        odometry += drive.getRotation().minus(estimate).getRadians();
+      }
+      assertTrue(-Math.signum(stick) * turn > 1, "Stick " + stick + " produced " + turn);
+      assertTrue(-Math.signum(stick) * odometry > 1, "Estimated turn " + odometry);
+    }
   }
 }

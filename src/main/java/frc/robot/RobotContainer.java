@@ -72,6 +72,7 @@ public class RobotContainer {
     Logger.recordOutput("Simulation/Baseline50Hz/Pose", sim.baselinePose());
     highRate.record("Simulation/", drive.getPose(), sim.pose());
     baseline.record("Simulation/Baseline50Hz/", sim.baselinePose(), sim.pose());
+    Logger.recordOutput("Simulation/HeadingLockButton", controller.a().getAsBoolean());
     Logger.recordOutput("Simulation/RightStickX", controller.getRightX());
     Logger.recordOutput("Simulation/GroundTruthYawDeg", sim.pose().getRotation().getDegrees());
     Logger.recordOutput("Simulation/EstimatedYawDeg", drive.getRotation().getDegrees());
@@ -185,6 +186,11 @@ public class RobotContainer {
                 () -> Rotation2d.kZero));
 
     if (sim != null) {
+      // SIM diagnostic: bypass the stick and command a slow turn while held.
+      controller.povRight().whileTrue(
+          Commands.runEnd(
+              () -> drive.runVelocity(new edu.wpi.first.math.kinematics.ChassisSpeeds(0, 0, -1.5)),
+              drive::stop, drive));
       // Reset the estimates and counters without teleporting the simulated chassis.
       controller.y().onTrue(Commands.runOnce(() -> {
         drive.setPose(sim.pose());
