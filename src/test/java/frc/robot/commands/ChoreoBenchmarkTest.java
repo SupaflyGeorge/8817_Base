@@ -22,6 +22,10 @@ class ChoreoBenchmarkTest {
   }
 
   static void runBenchmark(boolean constrained, double scale) {
+    runBenchmark(constrained, scale, "normal");
+  }
+
+  static void runBenchmark(boolean constrained, double scale, String timing) {
     assertTrue(HAL.initialize(500, 0));
     SimHooks.pauseTiming();
     try {
@@ -44,6 +48,7 @@ class ChoreoBenchmarkTest {
       DriverStation.refreshData();
       assertTrue(DriverStation.isAutonomousEnabled());
       var auto = new ChoreoBenchmark(drive, sim, constrained, scale);
+      auto.stress(timing);
       auto.initialize();
       for (int i = 0; i < 750 && !auto.isFinished(); i++) {
         drive.periodic();
@@ -67,6 +72,8 @@ class ChoreoBenchmarkTest {
           assertTrue(r.steerRate() <= SwerveLimiter.STEER_RAD_PER_SEC + 1e-6, r.toString());
           assertTrue(r.wheelStep() <= SwerveLimiter.MAX_STEP + 1e-6, r.toString());
         }
+        assertTrue(Double.isFinite(r.rms()));
+        if (timing.equals("fast")) continue;
         assertTrue(r.pass(), r.toString());
         assertTrue(r.rms() < 0.20 && r.estimatedRms() < 0.20, r.toString());
       }

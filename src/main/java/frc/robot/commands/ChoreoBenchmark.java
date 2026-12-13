@@ -38,8 +38,11 @@ public final class ChoreoBenchmark extends Command {
   static final double FAST_PLAYBACK = 5.5 / 3.75125;
   private double playback = 1;
   private boolean reverse;
+  private boolean retimed;
+  private List<BenchmarkTiming> timings;
   void stress(String condition) {
     playback = condition.equals("fast") ? FAST_PLAYBACK : 1;
+    retimed = condition.equals("retimed");
     reverse = condition.equals("reversal");
   }
   FeedforwardMetrics metrics() { return metrics; }
@@ -125,6 +128,7 @@ public final class ChoreoBenchmark extends Command {
     Logger.recordOutput(ROOT + "Passed", false);
     try {
       paths = loadPaths();
+      if (retimed) timings = paths.stream().map(BenchmarkTiming::plan).toList();
       var start = paths.get(0).getInitialPose(false).orElseThrow();
       if (!near(start, drive.getPose(), 0.25, 10)) {
         throw new IllegalStateException("Restart simulation at (2, 4, 0 deg) before running");
@@ -157,7 +161,11 @@ public final class ChoreoBenchmark extends Command {
     double t = timer.get();
     double duration = path.getTotalTime() / playback;
     var ref = path.sampleAt(Math.min(t * playback, path.getTotalTime()), false).orElseThrow();
-    if (playback != 1) {
+    if (retimed) {
+      var timing = timings.get(index);
+      duration = timing.duration();
+      ref = timing.sample(t);
+    } else if (playback != 1) {
       ref = new SwerveSample(t, ref.x, ref.y, ref.heading, ref.vx * playback, ref.vy * playback,
           ref.omega * playback, 0, 0, 0, new double[4], new double[4]);
     }

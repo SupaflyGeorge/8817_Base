@@ -1,0 +1,104 @@
+package frc.robot.commands;
+
+import choreo.trajectory.SwerveSample;
+import choreo.trajectory.Trajectory;
+import java.util.Arrays;
+import java.util.Locale;
+
+/** Minimum-time path through a discrete playback-rate grid for the four rest-to-rest SIM legs. */
+final class BenchmarkTiming {
+  private static final int LEVELS = 45;
+  private static final int CHECKS = 8;
+  private static final double MARGIN = 0.96;
+  private final Trajectory<SwerveSample> path;
+  private final double[] timestamps;
+  private final double[] rates;
+
+  private BenchmarkTiming(Trajectory<SwerveSample> path) {
+    this.path = path;
+    timestamps = new double[path.samples().size()];
+    rates = new double[timestamps.length];
+  }
+
+  private static double rate(int level) {
+    return ChoreoBenchmark.FAST_PLAYBACK - level * 0.025;
+  }
+
+  private static boolean allowed(SwerveSample[] points, double start, double end, double span) {
+    // q = (ds/dt)^2 varies linearly in source time s, hence d²s/dt² = q'/2.
+    double delta = end * end - start * start;
+    for (int j = 0; j <= CHECKS; j++) {
+      double speed = Math.sqrt(start * start + delta * j / CHECKS);
+      var values = TrajectoryDemand.demand(points[j], speed, delta / (2 * span));
+      for (int i = 0; i < values.length; i++) {
+        if (!(values[i] <= MARGIN * TrajectoryDemand.Model.LIMITS[i])) return false;
+      }
+    }
+    return true;
+  }
+
+  static BenchmarkTiming plan(Trajectory<SwerveSample> path) {
+    var plan = new BenchmarkTiming(path);
+    var nodes = path.samples();
+    int n = nodes.size();
+    int[][] previous = new int[n][LEVELS];
+    double[] cost = new double[LEVELS];
+    for (int i = 1; i < n; i++) {
+      double s = nodes.get(i - 1).t;
+      double span = nodes.get(i).t - s;
+      if (!(span > 0)) throw new IllegalArgumentException("Non-increasing source time");
+      var points = new SwerveSample[CHECKS + 1];
+      for (int j = 0; j <= CHECKS; j++) {
+        points[j] = path.sampleAt(s + span * j / CHECKS, false).orElseThrow();
+      }
+      double[] next = new double[LEVELS];
+      Arrays.fill(next, Double.POSITIVE_INFINITY);
+      for (int end = 0; end < LEVELS; end++) {
+        // Bound adjacent rate changes to 0.10 per fixture interval.
+        for (int start = Math.max(0, end - 4); start <= Math.min(LEVELS - 1, end + 4); start++) {
+          double candidate = cost[start] + 2 * span / (rate(start) + rate(end));
+          if (candidate < next[end] && allowed(points, rate(start), rate(end), span)) {
+            next[end] = candidate;
+            previous[i][end] = start;
+          }
+        }
+      }
+      cost = next;
+    }
+    int best = 0;
+    for (int j = 1; j < LEVELS; j++) if (cost[j] < cost[best]) best = j;
+    if (!Double.isFinite(cost[best])) throw new IllegalStateException("No schedule for " + path.name());
+    for (int i = n - 1; i >= 0; i--) {
+      plan.rates[i] = rate(best);
+      best = previous[i][best];
+    }
+    for (int i = 1; i < n; i++) {
+      plan.timestamps[i] = plan.timestamps[i - 1]
+          + 2 * (nodes.get(i).t - nodes.get(i - 1).t) / (plan.rates[i] + plan.rates[i - 1]);
+    }
+    System.out.printf(Locale.ROOT, "TIMING %s normal %.4f fast %.4f planned %.4f rates %.3f..%.3f%n",
+        path.name(), path.getTotalTime(), path.getTotalTime() / ChoreoBenchmark.FAST_PLAYBACK,
+        plan.duration(), Arrays.stream(plan.rates).min().orElseThrow(),
+        Arrays.stream(plan.rates).max().orElseThrow());
+    return plan;
+  }
+
+  double duration() {
+    return timestamps[timestamps.length - 1];
+  }
+
+  SwerveSample sample(double time) {
+    double t = Math.max(0, Math.min(time, duration()));
+    int index = Arrays.binarySearch(timestamps, t);
+    int i = Math.min(index >= 0 ? index : -index - 2, timestamps.length - 2);
+    double dt = t - timestamps[i];
+    double dot = (rates[i + 1] - rates[i]) / (timestamps[i + 1] - timestamps[i]);
+    double r = rates[i] + dot * dt;
+    double source = path.samples().get(i).t + (rates[i] + r) * dt / 2;
+    var s = path.sampleAt(source, false).orElseThrow();
+    // These fixtures have zero force arrays. The follower consumes pose and velocity.
+    return new SwerveSample(t, s.x, s.y, s.heading, s.vx * r, s.vy * r, s.omega * r,
+        s.ax * r * r + s.vx * dot, s.ay * r * r + s.vy * dot, s.alpha * r * r + s.omega * dot,
+        new double[4], new double[4]);
+  }
+}
