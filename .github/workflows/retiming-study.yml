@@ -8,6 +8,9 @@ on:
       - 'tools/benchmark_trials.py'
       - '**/BenchmarkTrial.java'
       - '**/BenchmarkTiming.java'
+      - '**/SwerveLimiter.java'
+      - '**/ChoreoBenchmark.java'
+      - '**/FeedforwardMetrics.java'
       - '**/VisionIOPhotonVisionSim.java'
 permissions:
   contents: read
@@ -18,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

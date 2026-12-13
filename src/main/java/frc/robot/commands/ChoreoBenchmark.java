@@ -38,11 +38,12 @@ public final class ChoreoBenchmark extends Command {
   static final double FAST_PLAYBACK = 5.5 / 3.75125;
   private double playback = 1;
   private boolean reverse;
-  private boolean retimed;
+  private boolean retimed, refined;
   private List<BenchmarkTiming> timings;
   void stress(String condition) {
     playback = condition.equals("fast") ? FAST_PLAYBACK : 1;
-    retimed = condition.equals("retimed");
+    refined = condition.equals("refined");
+    retimed = refined || condition.equals("retimed");
     reverse = condition.equals("reversal");
   }
   FeedforwardMetrics metrics() { return metrics; }
@@ -116,6 +117,27 @@ public final class ChoreoBenchmark extends Command {
         pose.getRotation());
   }
 
+  /** Ramp heading feedback through the last 200 ms. Suppress tiny hold corrections only at rest. */
+  static void refine(ChassisSpeeds request, Pose2d estimate, Pose2d goal, double sinceEnd, double alpha) {
+    double error = goal.getRotation().minus(estimate.getRotation()).getRadians();
+    double blend = MathUtil.clamp(1 + sinceEnd / 0.20, 0, 1);
+    // Lead the angular velocity by two control ticks during motion. No feedforward in hold.
+    double lead = sinceEnd < 0 ? MathUtil.clamp(0.04 * alpha, -0.15, 0.15) : 0;
+    request.omegaRadiansPerSecond =
+        MathUtil.clamp(request.omegaRadiansPerSecond + lead + 4 * blend * error, -5, 5);
+    if (sinceEnd >= 0) {
+      // Increase position feedback smoothly as motion ends, with a small noise floor.
+      double gain = 1 + 0.5 * MathUtil.clamp(sinceEnd / 0.10, 0, 1);
+      request.vxMetersPerSecond *= gain;
+      request.vyMetersPerSecond *= gain;
+      if (distance(estimate, goal) < 0.012) {
+        request.vxMetersPerSecond = 0;
+        request.vyMetersPerSecond = 0;
+      }
+      if (Math.abs(error) < Math.toRadians(0.25)) request.omegaRadiansPerSecond = 0;
+    }
+  }
+
   @Override
   public void initialize() {
     drive.stop();
@@ -133,8 +155,8 @@ public final class ChoreoBenchmark extends Command {
       if (!near(start, drive.getPose(), 0.25, 10)) {
         throw new IllegalStateException("Restart simulation at (2, 4, 0 deg) before running");
       }
-      limiter = constrained ? drive.newSimLimiter() : null;
-      previousTargets = drive.copyTargets();
+      limiter = constrained ? drive.newSimLimiter(refined) : null;
+      previousTargets = constrained ? limiter.copyInitialStates() : drive.copyTargets();
       Logger.recordOutput(ROOT + "Constrained", constrained);
       beginLeg();
     } catch (RuntimeException ex) {
@@ -183,8 +205,14 @@ public final class ChoreoBenchmark extends Command {
     Logger.recordOutput(ROOT + "TruthErrorMeters", truthError);
     Logger.recordOutput(ROOT + "EstimatedErrorMeters", estimatedError);
     var request = follow(estimated, ref);
+    if (refined) {
+      refine(request, estimated, target, t - duration, ref.alpha);
+    }
+
     metrics.read(sim, actual, target, truthError, t, duration, samples == 0);
     metrics.direction(ref.vx, ref.vy);
+    metrics.observe(path.name(), truthError, estimatedError, t, duration, actual, target, estimated,
+        sim, Math.hypot(request.vxMetersPerSecond, request.vyMetersPerSecond));
     if (constrained) drive.runConstrained(request, limiter, scale);
     else drive.runVelocity(request);
     var targets = drive.copyTargets();

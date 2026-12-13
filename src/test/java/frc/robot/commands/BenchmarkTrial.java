@@ -46,6 +46,8 @@ public final class BenchmarkTrial {
     if (condition.equals("11V")) sim.setSupplyCap(11);
     if (condition.equals("10V")) sim.setSupplyCap(10);
     var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
+    // Read actual starting module azimuths before constructing the limiter, without advancing time.
+    drive.periodic();
     drive.setPose(sim.pose());
     var vision = new Vision(drive, sim);
     DriverStationSim.setDsAttached(true);
@@ -55,7 +57,7 @@ public final class BenchmarkTrial {
     DriverStation.refreshData();
     if (!DriverStation.isAutonomousEnabled()) throw new IllegalStateException("Disabled");
     var auto = new ChoreoBenchmark(drive, sim, !mode.equals("CONTROL"), scale);
-    auto.stress(condition);
+    auto.stress(mode.startsWith("REFINED") ? "refined" : condition);
     auto.initialize();
     for (int i = 0; i < 750 && !auto.isFinished(); i++) {
       drive.periodic();
@@ -69,7 +71,7 @@ public final class BenchmarkTrial {
     if (auto.results().size() != 4) throw new IllegalStateException("Incomplete trial");
     var report = new java.util.LinkedHashMap<>(auto.metrics().report());
     if (study) {
-      if (mode.equals("LIMITED+FF") && scale != AccelerationFeedforward.SELECTED_SCALE) {
+      if (mode.endsWith("+FF") && scale != AccelerationFeedforward.SELECTED_SCALE) {
         throw new IllegalArgumentException("Unexpected FF scale");
       }
       for (var leg : auto.results()) {

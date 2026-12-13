@@ -28,6 +28,36 @@ final class FeedforwardMetrics {
     Logger.recordOutput(ROOT + "AccelerationGain", scale * AccelerationFeedforward.KA);
   }
 
+  // Diagnostics only. Truth, measured speeds and supply saturation never feed the follower.
+  void observe(String leg, double truth, double estimate, double t, double duration,
+      Pose2d actual, Pose2d target, Pose2d estimated, MapleDriveSim sim, double requestMps) {
+    report.putIfAbsent(leg + "LowResponseSeconds", 0.0);
+    if (t <= duration && requestMps > 1.0) {
+      double maxMeasured = 0;
+      for (int i = 0; i < 4; i++) maxMeasured = Math.max(maxMeasured, Math.abs(sim.telemetry(i)[8]));
+      if (maxMeasured < 0.25) report.merge(leg + "LowResponseSeconds", 0.02, Double::sum);
+    }
+    if (t > duration) {
+      report.put(leg + "FinalEstimateYawErrorDeg",
+          Math.abs(actual.getRotation().minus(estimated.getRotation()).getDegrees()));
+      report.merge(leg + "HoldYawPeakDeg",
+          Math.abs(actual.getRotation().minus(target.getRotation()).getDegrees()), Math::max);
+    } else if (truth > report.getOrDefault(leg + "PeakM", -1.0)) {
+      report.put(leg + "PeakM", truth);
+      report.put(leg + "PeakTimeS", t);
+      report.put(leg + "EstimatedAtPeakM", estimate);
+      double saturated = 0;
+      double lag = 0;
+      for (int i = 0; i < 4; i++) {
+        var a = sim.telemetry(i);
+        saturated += a[7];
+        lag = Math.max(lag, Math.abs(a[0] - a[8]));
+      }
+      report.put(leg + "SaturatedAtPeak", saturated);
+      report.put(leg + "SpeedLagAtPeakMps", lag);
+    }
+  }
+
   void command(int i, double step, double angle, boolean first) {
     previousAcceleration[i] = first ? 0 : step / 0.02;
     previousAngle[i] = angle;

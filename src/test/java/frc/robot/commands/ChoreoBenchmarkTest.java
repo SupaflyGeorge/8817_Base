@@ -38,6 +38,8 @@ class ChoreoBenchmarkTest {
       }
       var sim = new MapleDriveSim(new Pose2d(2, 4, Rotation2d.kZero));
       var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
+      // Read actual starting module azimuths before constructing the limiter, without advancing time.
+      drive.periodic();
       drive.setPose(sim.pose());
       var vision = new Vision(drive, sim);
       // Disabled periodic() stops the modules and resets steering PID history every tick.
@@ -69,7 +71,9 @@ class ChoreoBenchmarkTest {
       }
       for (var r : auto.results()) {
         if (constrained) {
-          assertTrue(r.steerRate() <= SwerveLimiter.STEER_RAD_PER_SEC + 1e-6, r.toString());
+          double cap = timing.equals("refined") ? SwerveLimiter.REFINED_STEER_RATE
+              : SwerveLimiter.STEER_RAD_PER_SEC;
+          assertTrue(r.steerRate() <= cap + 1e-6, r.toString());
           assertTrue(r.wheelStep() <= SwerveLimiter.MAX_STEP + 1e-6, r.toString());
         }
         assertTrue(Double.isFinite(r.rms()));
