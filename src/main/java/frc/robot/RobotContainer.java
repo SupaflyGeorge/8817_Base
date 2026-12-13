@@ -146,6 +146,8 @@ public class RobotContainer {
     autoChooser = new LoggedDashboardChooser<>("Auto Choices", AutoBuilder.buildAutoChooser());
 
     if (sim != null) {
+      autoChooser.addOption("SIM - Choreo Benchmark",
+          new frc.robot.commands.ChoreoBenchmark(drive, sim));
       autoChooser.addOption("SIM - Camera Benchmark",
           new frc.robot.subsystems.vision.LocalizationBenchmark(drive, sim, vision));
     }

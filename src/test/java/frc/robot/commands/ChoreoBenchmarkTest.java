@@ -1,0 +1,49 @@
+package frc.robot.commands;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import edu.wpi.first.hal.HAL;
+import edu.wpi.first.math.geometry.*;
+import edu.wpi.first.wpilibj.simulation.SimHooks;
+import frc.robot.subsystems.drive.*;
+import frc.robot.subsystems.vision.Vision;
+import org.junit.jupiter.api.Test;
+
+class ChoreoBenchmarkTest {
+  @Test
+  void tracksAllFourLegsUsingVisionWithoutPoseResets() {
+    assertTrue(HAL.initialize(500, 0));
+    SimHooks.pauseTiming();
+    try {
+      // Stay in the open X corridor between tower uprights and hub, even when rotated.
+      for (var path : ChoreoBenchmark.loadPaths()) {
+        for (var sample : path.samples()) {
+          assertTrue(sample.x >= 1.75 && sample.x <= 3.40, path.name());
+          assertTrue(sample.y >= 2.3 && sample.y <= 5.7, path.name());
+        }
+      }
+      var sim = new MapleDriveSim(new Pose2d(2, 4, Rotation2d.kZero));
+      var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
+      drive.setPose(sim.pose());
+      var vision = new Vision(drive, sim);
+      var auto = new ChoreoBenchmark(drive, sim);
+      auto.initialize();
+      for (int i = 0; i < 750 && !auto.isFinished(); i++) {
+        drive.periodic();
+        vision.periodic();
+        auto.execute();
+        SimHooks.stepTiming(0.02);
+        sim.step();
+      }
+      auto.end(!auto.isFinished());
+      assertTrue(auto.isFinished());
+      assertEquals(4, auto.results().size());
+      for (var r : auto.results()) {
+        assertTrue(r.pass(), r.toString());
+        assertTrue(r.rms() < 0.20 && r.estimatedRms() < 0.20, r.toString());
+      }
+    } finally {
+      SimHooks.resumeTiming();
+    }
+  }
+}
