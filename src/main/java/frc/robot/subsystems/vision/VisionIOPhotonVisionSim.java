@@ -15,7 +15,9 @@ public final class VisionIOPhotonVisionSim extends VisionIOPhotonVision {
     props.setFPS(20);
     props.setAvgLatencyMs(40);
     props.setLatencyStdDevMs(8);
-    scene.addCamera(new PhotonCameraSim(camera, props, VisionConstants.aprilTagLayout),
-        mount.transform());
+    var simulated = new PhotonCameraSim(camera, props, VisionConstants.aprilTagLayout);
+    simulated.enableRawStream(false);
+    simulated.enableProcessedStream(false);
+    scene.addCamera(simulated, mount.transform());
   }
 }
