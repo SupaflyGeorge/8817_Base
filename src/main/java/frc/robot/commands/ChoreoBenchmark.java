@@ -37,7 +37,7 @@ public final class ChoreoBenchmark extends Command {
   private double peakSteerRate, peakWheelStep;
 
   record Result(String name, double rms, double estimatedRms, double peak,
-      double endpoint, double headingDeg) {
+      double endpoint, double headingDeg, double steerRate, double wheelStep) {
     boolean pass() {
       return endpoint < 0.05 && headingDeg < 2;
     }
@@ -162,7 +162,7 @@ public final class ChoreoBenchmark extends Command {
     if (t < duration + SETTLE_SECONDS) return;
     double angle = Math.abs(target.getRotation().minus(actual.getRotation()).getDegrees());
     var r = new Result(path.name(), Math.sqrt(truthSquares / samples),
-        Math.sqrt(estimatedSquares / samples), peak, truthError, angle);
+        Math.sqrt(estimatedSquares / samples), peak, truthError, angle, peakSteerRate, peakWheelStep);
     results.add(r);
     String key = ROOT + path.name() + "/";
     Logger.recordOutput(key + "RmsMeters", r.rms());

@@ -15,13 +15,13 @@ import frc.robot.generated.TunerConstants;
 public final class SwerveLimiter {
   static final double DT = 0.020;
   // Reserve 25% of the nominal X44 free rate for loading. Validate on hardware.
-  static final double STEER_RAD_PER_SEC =
+  public static final double STEER_RAD_PER_SEC =
       0.75 * DCMotor.getKrakenX44Foc(1).freeSpeedRadPerSec / TunerConstants.FrontLeft.SteerMotorGearRatio;
   private final SwerveSetpointGenerator generator = new SwerveSetpointGenerator(
       Drive.configForCurrent(ModuleIOSim.DRIVE_LIMIT_AMPS), STEER_RAD_PER_SEC);
   private final SwerveDriveKinematics kinematics =
       new SwerveDriveKinematics(Drive.getModuleTranslations());
-  static final double MAX_STEP = RobotPhysics.WHEEL_COF * 9.80665 * DT;
+  public static final double MAX_STEP = RobotPhysics.WHEEL_COF * 9.80665 * DT;
   private SwerveSetpoint previous;
 
   SwerveLimiter(SwerveModuleState[] measured) {

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.geometry.*;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.simulation.DriverStationSim;
 import edu.wpi.first.wpilibj.simulation.SimHooks;
 import frc.robot.subsystems.drive.*;
 import frc.robot.subsystems.vision.Vision;
@@ -30,6 +32,13 @@ class ChoreoBenchmarkTest {
       var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
       drive.setPose(sim.pose());
       var vision = new Vision(drive, sim);
+      // Disabled periodic() stops the modules and resets steering PID history every tick.
+      DriverStationSim.setDsAttached(true);
+      DriverStationSim.setAutonomous(true);
+      DriverStationSim.setEnabled(true);
+      DriverStationSim.notifyNewData();
+      DriverStation.refreshData();
+      assertTrue(DriverStation.isAutonomousEnabled());
       var auto = new ChoreoBenchmark(drive, sim, constrained);
       auto.initialize();
       for (int i = 0; i < 750 && !auto.isFinished(); i++) {
@@ -43,10 +52,15 @@ class ChoreoBenchmarkTest {
       assertTrue(auto.isFinished());
       assertEquals(4, auto.results().size());
       for (var r : auto.results()) {
+        if (constrained) {
+          assertTrue(r.steerRate() <= SwerveLimiter.STEER_RAD_PER_SEC + 1e-6, r.toString());
+          assertTrue(r.wheelStep() <= SwerveLimiter.MAX_STEP + 1e-6, r.toString());
+        }
         assertTrue(r.pass(), r.toString());
         assertTrue(r.rms() < 0.20 && r.estimatedRms() < 0.20, r.toString());
       }
     } finally {
+      DriverStationSim.resetData();
       SimHooks.resumeTiming();
     }
   }
