@@ -46,6 +46,8 @@ public final class BenchmarkTrial {
     if (condition.equals("11V")) sim.setSupplyCap(11);
     if (condition.equals("10V")) sim.setSupplyCap(10);
     var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
+    // Read actual starting module azimuths before constructing the limiter, without advancing time.
+    drive.periodic();
     drive.setPose(sim.pose());
     var vision = new Vision(drive, sim);
     DriverStationSim.setDsAttached(true);

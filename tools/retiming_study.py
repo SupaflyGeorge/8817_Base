@@ -8,7 +8,7 @@ from benchmark_trials import OUT, limits, run
 
 MODES = ("CONTROL", "LIMITED", "LIMITED+FF", "REFINED", "REFINED+FF")
 LEGS = ("BenchStraight", "BenchSCurve", "BenchRotate", "BenchEight")
-SEEDS = range(17100, 17130)
+SEEDS = range(17200, 17230)
 
 
 def settings(seed):

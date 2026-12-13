@@ -38,6 +38,13 @@ public final class SwerveLimiter {
         DriveFeedforwards.zeros(measured.length));
   }
 
+  /** Independent baseline for scoring the first command against the measured initial state. */
+  public SwerveModuleState[] copyInitialStates() {
+    return java.util.Arrays.stream(previous.moduleStates())
+        .map(s -> new SwerveModuleState(s.speedMetersPerSecond, s.angle))
+        .toArray(SwerveModuleState[]::new);
+  }
+
   SwerveSetpoint generate(ChassisSpeeds request, double voltage, SwerveModuleState[] measured) {
     // Pass continuous robot-relative speeds. PathPlanner discretizes internally.
     var candidate = generator.generateSetpoint(previous, request, null, DT, voltage);

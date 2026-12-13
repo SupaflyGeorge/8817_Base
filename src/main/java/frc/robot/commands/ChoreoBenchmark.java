@@ -126,6 +126,10 @@ public final class ChoreoBenchmark extends Command {
     request.omegaRadiansPerSecond =
         MathUtil.clamp(request.omegaRadiansPerSecond + lead + 4 * blend * error, -5, 5);
     if (sinceEnd >= 0) {
+      // Increase position feedback smoothly as motion ends, with a small noise floor.
+      double gain = 1 + 0.5 * MathUtil.clamp(sinceEnd / 0.10, 0, 1);
+      request.vxMetersPerSecond *= gain;
+      request.vyMetersPerSecond *= gain;
       if (distance(estimate, goal) < 0.012) {
         request.vxMetersPerSecond = 0;
         request.vyMetersPerSecond = 0;
@@ -152,7 +156,7 @@ public final class ChoreoBenchmark extends Command {
         throw new IllegalStateException("Restart simulation at (2, 4, 0 deg) before running");
       }
       limiter = constrained ? drive.newSimLimiter(refined) : null;
-      previousTargets = drive.copyTargets();
+      previousTargets = constrained ? limiter.copyInitialStates() : drive.copyTargets();
       Logger.recordOutput(ROOT + "Constrained", constrained);
       beginLeg();
     } catch (RuntimeException ex) {
