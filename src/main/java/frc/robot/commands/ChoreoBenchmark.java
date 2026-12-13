@@ -125,6 +125,7 @@ public final class ChoreoBenchmark extends Command {
     double lead = sinceEnd < 0 ? MathUtil.clamp(0.04 * alpha, -0.15, 0.15) : 0;
     request.omegaRadiansPerSecond =
         MathUtil.clamp(request.omegaRadiansPerSecond + lead + 4 * blend * error, -5, 5);
+    if (sinceEnd >= 0 && Math.abs(error) < Math.toRadians(0.25)) request.omegaRadiansPerSecond = 0;
     if (sinceEnd >= 0) {
       // Increase position feedback smoothly as motion ends, with a small noise floor.
       double gain = 1 + 0.5 * MathUtil.clamp(sinceEnd / 0.10, 0, 1);
@@ -134,7 +135,6 @@ public final class ChoreoBenchmark extends Command {
         request.vxMetersPerSecond = 0;
         request.vyMetersPerSecond = 0;
       }
-      if (Math.abs(error) < Math.toRadians(0.25)) request.omegaRadiansPerSecond = 0;
     }
   }
 
@@ -207,6 +207,9 @@ public final class ChoreoBenchmark extends Command {
     var request = follow(estimated, ref);
     if (refined) {
       refine(request, estimated, target, t - duration, ref.alpha);
+    } else if (constrained && t >= duration) {
+      // Keep nominal playback and tracking gains. Only strengthen the final pose hold.
+      refine(request, estimated, target, t - duration, 0);
     }
 
     metrics.read(sim, actual, target, truthError, t, duration, samples == 0);
