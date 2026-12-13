@@ -64,8 +64,10 @@ public class Drive extends SubsystemBase {
   private static final double ROBOT_MASS_KG = RobotPhysics.MASS_KG;
   private static final double ROBOT_MOI = RobotPhysics.YAW_INERTIA_KG_M2;
   private static final double WHEEL_COF = RobotPhysics.WHEEL_COF;
-  private static final RobotConfig PP_CONFIG =
-      new RobotConfig(
+  private static final RobotConfig PP_CONFIG = configForCurrent(TunerConstants.FrontLeft.SlipCurrent);
+
+  static RobotConfig configForCurrent(double amps) {
+    return new RobotConfig(
           ROBOT_MASS_KG,
           ROBOT_MOI,
           new ModuleConfig(
@@ -74,9 +76,10 @@ public class Drive extends SubsystemBase {
               WHEEL_COF,
               DCMotor.getKrakenX60Foc(1)
                   .withReduction(TunerConstants.FrontLeft.DriveMotorGearRatio),
-              TunerConstants.FrontLeft.SlipCurrent,
+              amps,
               1),
           getModuleTranslations());
+  }
 
   static final Lock odometryLock = new ReentrantLock();
   private final GyroIO gyroIO;
@@ -232,15 +235,46 @@ public class Drive extends SubsystemBase {
     SwerveModuleState[] setpointStates = kinematics.toSwerveModuleStates(discreteSpeeds);
     SwerveDriveKinematics.desaturateWheelSpeeds(setpointStates, TunerConstants.kSpeedAt12Volts);
 
-    // Log unoptimized setpoints and setpoint speeds
+    applyStates(discreteSpeeds, setpointStates, false);
+  }
+
+  /** Start a fresh sequence from measured speeds and angles, never from a prior auto. */
+  public SwerveLimiter newSimLimiter() {
+    if (Constants.currentMode != Mode.SIM) throw new IllegalStateException("SIM only");
+    return new SwerveLimiter(getModuleStates());
+  }
+
+  public void runConstrained(ChassisSpeeds request, SwerveLimiter limiter) {
+    Logger.recordOutput("SwerveChassisSpeeds/Requested", request);
+    var next = limiter.generate(request, edu.wpi.first.wpilibj.RobotController.getBatteryVoltage(),
+        getModuleStates());
+    applyStates(next.robotRelativeSpeeds(), next.moduleStates(), true);
+  }
+
+  private SwerveModuleState[] lastTargets;
+
+  public SwerveModuleState[] copyTargets() {
+    if (lastTargets == null) return getModuleStates();
+    var copy = new SwerveModuleState[4];
+    for (int i = 0; i < copy.length; i++) {
+      var s = lastTargets[i];
+      copy[i] = new SwerveModuleState(s.speedMetersPerSecond, s.angle);
+    }
+    return copy;
+  }
+
+  private void applyStates(ChassisSpeeds discreteSpeeds, SwerveModuleState[] setpointStates,
+      boolean generated) {
     Logger.recordOutput("SwerveStates/Setpoints", setpointStates);
     Logger.recordOutput("SwerveChassisSpeeds/Setpoints", discreteSpeeds);
 
     // Send setpoints to modules
     for (int i = 0; i < 4; i++) {
-      modules[i].runSetpoint(setpointStates[i]);
+      if (generated) modules[i].runOrientedSetpoint(setpointStates[i]);
+      else modules[i].runSetpoint(setpointStates[i]);
     }
 
+    lastTargets = setpointStates;
     // Log optimized setpoints (runSetpoint mutates each state)
     Logger.recordOutput("SwerveStates/SetpointsOptimized", setpointStates);
   }

@@ -76,7 +76,11 @@ public class Module {
     // Optimize velocity setpoint
     state.optimize(getAngle());
     state.cosineScale(inputs.turnPosition);
+    runOrientedSetpoint(state);
+  }
 
+  /** Generated states already select a continuous steering branch. Preserve that angle. */
+  void runOrientedSetpoint(SwerveModuleState state) {
     // Apply setpoints
     io.setDriveVelocity(state.speedMetersPerSecond / constants.WheelRadius);
     io.setTurnPosition(state.angle);
