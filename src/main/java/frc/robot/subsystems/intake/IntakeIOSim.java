@@ -19,6 +19,20 @@ public final class IntakeIOSim implements IntakeIO {
   private final Translation2d[] capturedAt = new Translation2d[CAPACITY];
   private final double[] progress = new double[CAPACITY];
   private double rollerRad;
+  private final RobotVisual visual = new RobotVisual();
+
+  private final List<FuelFlight> flights = new ArrayList<>();
+  private boolean scoring;
+  private double spinTime, feedDelay;
+
+  public void setScoring(boolean spin, boolean raiseHood) {
+    scoring = spin;
+    visual.preview(spin, raiseHood);
+  }
+
+  public Pose3d[] components() {
+    return visual.poses(angle, rollerRad);
+  }
   private int held;
   private boolean deployed, jammed;
   private double angle, speed, volts, reverseTime, cooldown;
@@ -41,6 +55,10 @@ public final class IntakeIOSim implements IntakeIO {
     pieces.addAll(staged);
     held = 0;
     jammed = deployed = false;
+    flights.clear();
+    scoring = false;
+    spinTime = feedDelay = 0;
+    visual.reset();
     rollerRad = 0;
     angle = speed = volts = reverseTime = cooldown = 0;
   }
@@ -75,6 +93,7 @@ public final class IntakeIOSim implements IntakeIO {
     }
     double target = jammed ? 0 : applied * 12;
     speed += (target - speed) * (1 - Math.exp(-DT / 0.06));
+    visual.step();
     rollerRad = Math.IEEEremainder(rollerRad + speed * DT, 2 * Math.PI);
     for (int n = 0; n < held; n++) progress[n] = Math.min(1, progress[n] + DT / 0.30);
     if (!jammed && cooldown <= 0) {
@@ -98,6 +117,20 @@ public final class IntakeIOSim implements IntakeIO {
         cooldown = 0.16;
       }
     }
+    flights.removeIf(flight -> {
+      flight.elapsed += DT;
+      if (flight.elapsed < flight.duration) return false;
+      pieces.add(flight.at(1).toPose2d().getTranslation());
+      return true;
+    });
+    spinTime = scoring ? spinTime + DT : 0;
+    feedDelay = Math.max(0, feedDelay - DT);
+    if (spinTime >= 0.30 && feedDelay <= 0 && !jammed && volts >= 0
+        && held > 0 && progress[held - 1] >= 1) {
+      held--;
+      flights.add(new FuelFlight(robot, visual.hoodFraction()));
+      feedDelay = 0.24;
+    }
     inputs.pivotPositionRad = angle;
     inputs.pivotVelocityRadPerSec = delta / DT;
     inputs.rollerVelocityRadPerSec = speed;
@@ -106,6 +139,31 @@ public final class IntakeIOSim implements IntakeIO {
     inputs.hopperCount = held;
     inputs.full = held == CAPACITY;
     inputs.jammed = jammed;
+  }
+
+  /** Visual practice arc only. Freeze field position and heading at release. */
+  private static final class FuelFlight {
+    final Pose2d origin;
+    final double duration, height, distance;
+    double elapsed;
+
+    FuelFlight(Pose2d origin, double hood) {
+      this.origin = origin;
+      duration = 0.92 + 0.12 * hood;
+      height = 2.45 + 0.68 * hood;
+      distance = 4.2 - 0.8 * hood;
+    }
+
+    Pose3d at(double t) {
+      // The drum is at the back. Negative robot X follows the driver's aim on either alliance.
+      double z = 0.54 * (1 - t) + 0.075 * t + 4 * height * t * (1 - t);
+      return new Pose3d(origin).transformBy(
+          new Transform3d(-0.245 - distance * t, 0, z, new Rotation3d()));
+    }
+  }
+
+  public Pose3d[] airborne() {
+    return flights.stream().map(f -> f.at(f.elapsed / f.duration)).toArray(Pose3d[]::new);
   }
 
   public Pose3d[] fieldPieces() {

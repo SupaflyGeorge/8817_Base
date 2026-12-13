@@ -1,0 +1,70 @@
+{
+  "name": "8817 Buccaneers",
+  "isFTC": false,
+  "disableSimplification": true,
+  "rotations": [],
+  "position": [
+    0,
+    0,
+    0
+  ],
+  "cameras": [],
+  "components": [
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        -0.365125,
+        0,
+        -0.09
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        -0.365125,
+        0,
+        -0.41
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        -0.365125,
+        0,
+        -0.29
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        -0.258,
+        0,
+        -0.344
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        0.245,
+        0,
+        -0.445
+      ]
+    },
+    {
+      "zeroedRotations": [],
+      "zeroedPosition": [
+        0.245,
+        0,
+        -0.445
+      ]
+    }
+  ]
+}

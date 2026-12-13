@@ -151,12 +151,20 @@ public class RobotContainer {
     if (sim != null) {
       var practice = new IntakeIOSim(sim::pose);
       var intake = new Intake(practice);
+      var reverse = controller.rightBumper();
+      var hood = controller.leftBumper();
       intake.setDefaultCommand(Commands.runEnd(() -> {
-        if (!DriverStation.isTeleopEnabled()) intake.set(Intake.Mode.STOW);
-        else if (controller.getRightTriggerAxis() > 0.5) intake.set(Intake.Mode.REVERSE);
-        else if (controller.getLeftTriggerAxis() > 0.5) intake.set(Intake.Mode.COLLECT);
+        boolean teleop = DriverStation.isTeleopEnabled();
+        boolean clearing = teleop && reverse.getAsBoolean();
+        practice.setScoring(teleop && !clearing && controller.getRightTriggerAxis() > 0.5,
+            teleop && hood.getAsBoolean());
+        if (clearing) intake.set(Intake.Mode.REVERSE);
+        else if (teleop && controller.getLeftTriggerAxis() > 0.5) intake.set(Intake.Mode.COLLECT);
         else intake.set(Intake.Mode.STOW);
-      }, () -> intake.set(Intake.Mode.STOW), intake));
+      }, () -> {
+        practice.setScoring(false, false);
+        intake.set(Intake.Mode.STOW);
+      }, intake));
       controller.povDown().and(DriverStation::isTeleopEnabled)
           .onTrue(Commands.runOnce(() -> practice.stage(sim.pose()), intake));
       controller.povUp().and(DriverStation::isTeleopEnabled)
