@@ -31,10 +31,16 @@ final class RampDynamics {
     boolean airborneLastTick = airborne;
     airborne = (airborne || vz > 0.05) && predicted > floor + 0.00001;
     if (airborne) {
+      // No wheel traction during flight. Preserve existing momentum and world collisions.
+      body.clearAccumulatedForce();
+      body.clearAccumulatedTorque();
       z = predicted;
       return;
     }
-    vz = airborneLastTick ? 0 : (floor - z) / DT;
+    // A wheel entering from the side must not create an unbounded vertical impulse.
+    double limit = 0.30 * (body.getLinearVelocity().getMagnitude()
+        + 0.41 * Math.abs(body.getAngularVelocity()));
+    vz = airborneLastTick ? 0 : Math.min(limit, (floor - z) / DT);
     z = floor;
     for (var wheel : wheels) {
       var point = pose.getTranslation().plus(wheel.rotateBy(pose.getRotation()));

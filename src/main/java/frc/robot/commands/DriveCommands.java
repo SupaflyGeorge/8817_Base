@@ -80,8 +80,9 @@ public class DriveCommands {
           // Apply rotation deadband
           double omega = MathUtil.applyDeadband(omegaSupplier.getAsDouble(), DEADBAND);
 
-          // Square rotation value for more precise control
-          omega = Math.copySign(omega * omega, omega);
+          // Keep mid-stick authority with a lower SIM ceiling. Preserve hardware shaping.
+          double squared = Math.copySign(omega * omega, omega);
+          omega = edu.wpi.first.wpilibj.RobotBase.isSimulation() ? 0.3 * omega + 0.7 * squared : squared;
           var plan = assist.get();
           double turnLimit = drive.getMaxAngularSpeedRadPerSec();
           if (edu.wpi.first.wpilibj.RobotBase.isSimulation()) turnLimit = Math.min(turnLimit, 5.0);
