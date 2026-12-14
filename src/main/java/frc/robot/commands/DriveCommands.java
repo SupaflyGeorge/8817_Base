@@ -65,6 +65,12 @@ public class DriveCommands {
       DoubleSupplier xSupplier,
       DoubleSupplier ySupplier,
       DoubleSupplier omegaSupplier) {
+    return joystickDrive(drive, xSupplier, ySupplier, omegaSupplier, () -> null);
+  }
+
+  public static Command joystickDrive(
+      Drive drive, DoubleSupplier xSupplier, DoubleSupplier ySupplier, DoubleSupplier omegaSupplier,
+      Supplier<frc.robot.subsystems.intake.HubAssist> assist) {
     return Commands.run(
         () -> {
           // Get linear velocity
@@ -76,13 +82,17 @@ public class DriveCommands {
 
           // Square rotation value for more precise control
           omega = Math.copySign(omega * omega, omega);
+          var plan = assist.get();
+          double turnLimit = drive.getMaxAngularSpeedRadPerSec();
+          if (edu.wpi.first.wpilibj.RobotBase.isSimulation()) turnLimit = Math.min(turnLimit, 5.0);
+          double turn = plan != null && plan.valid() ? plan.turnRate() : omega * turnLimit;
 
           // Convert to field relative speeds & send command
           ChassisSpeeds speeds =
               new ChassisSpeeds(
                   linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec(),
                   linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec(),
-                  omega * drive.getMaxAngularSpeedRadPerSec());
+                  turn);
           boolean isFlipped =
               DriverStation.getAlliance().isPresent()
                   && DriverStation.getAlliance().get() == Alliance.Red;

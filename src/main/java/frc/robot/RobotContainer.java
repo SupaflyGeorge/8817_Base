@@ -40,6 +40,7 @@ public class RobotContainer {
   // Subsystems
   private final Drive drive;
   private MapleDriveSim sim;
+  private frc.robot.subsystems.intake.HubAssist hubPlan;
 
   private final ErrorStats wheels = new ErrorStats();
   private final ErrorStats highRate = new ErrorStats();
@@ -73,7 +74,9 @@ public class RobotContainer {
     if (sim == null) return;
     // Compare the same tick before advancing the physics.
     Logger.recordOutput("Simulation/GroundTruth", sim.pose());
-    var surface = frc.robot.subsystems.drive.BumpSurface.pose(sim.pose());
+    var surface = sim.pose3d();
+    Logger.recordOutput("Simulation/RampForceNewtons", sim.rampForceNewtons());
+    Logger.recordOutput("Simulation/Airborne", sim.airborne());
     Logger.recordOutput("Simulation/Robot3d", surface);
     Logger.recordOutput("Simulation/OnBump", surface.getZ() > 0.001);
     Logger.recordOutput("Simulation/Baseline50Hz/Pose", sim.baselinePose());
@@ -153,6 +156,7 @@ public class RobotContainer {
 
     if (sim != null) {
       var practice = new IntakeIOSim(sim::pose);
+      practice.setChassis(sim::pose3d, sim::fieldVelocity);
       practice.setRedAlliance(() -> DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
           == DriverStation.Alliance.Red);
       var intake = new Intake(practice);
@@ -161,12 +165,25 @@ public class RobotContainer {
       intake.setDefaultCommand(Commands.runEnd(() -> {
         boolean teleop = DriverStation.isTeleopEnabled();
         boolean clearing = teleop && reverse.getAsBoolean();
-        practice.setScoring(teleop && !clearing && controller.getRightTriggerAxis() > 0.5,
-            teleop && hood.getAsBoolean());
+        boolean shoot = teleop && !clearing && controller.getRightTriggerAxis() > 0.5;
+        boolean manual = hood.getAsBoolean();
+        boolean red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
+            == DriverStation.Alliance.Red;
+        var solution = frc.robot.subsystems.intake.HubAssist.solve(
+            drive.getPose(), drive.getChassisSpeeds(), red, vision.hasRecentPose());
+        hubPlan = shoot && !manual ? solution : null;
+        if (hubPlan != null) practice.trackHub(hubPlan);
+        else practice.setScoring(shoot, teleop && manual);
+        Logger.recordOutput("Simulation/HubDistanceMeters", solution.distance());
+        Logger.recordOutput("Simulation/HubYawErrorDeg", Math.toDegrees(solution.errorRad()));
+        Logger.recordOutput("Simulation/HubTracking", hubPlan != null && solution.valid());
+        edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("Hub/DistanceMeters", solution.distance());
+        edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putBoolean("Hub/VisionFresh", vision.hasRecentPose());
         if (clearing) intake.set(Intake.Mode.REVERSE);
         else if (teleop && controller.getLeftTriggerAxis() > 0.5) intake.set(Intake.Mode.COLLECT);
         else intake.set(Intake.Mode.STOW);
       }, () -> {
+        hubPlan = null;
         practice.setScoring(false, false);
         intake.set(Intake.Mode.STOW);
       }, intake));
@@ -221,7 +238,7 @@ public class RobotContainer {
             drive,
             () -> -controller.getLeftY(),
             () -> -controller.getLeftX(),
-            () -> -controller.getRightX()));
+            () -> -controller.getRightX(), () -> hubPlan));
 
     // Lock to 0° when A button is held
     controller

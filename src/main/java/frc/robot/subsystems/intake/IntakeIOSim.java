@@ -32,9 +32,35 @@ public final class IntakeIOSim implements IntakeIO {
 
   private final List<FuelFlight> flights = new ArrayList<>();
   private boolean scoring;
+  private HubAssist assist;
+  private Supplier<Pose3d> body;
+  private Supplier<Translation2d> velocity = Translation2d::new;
+
+
+  public void setChassis(Supplier<Pose3d> body, Supplier<Translation2d> velocity) {
+    this.body = body;
+    this.velocity = velocity;
+  }
+
+  public void trackHub(HubAssist solution) {
+    assist = solution;
+    scoring = solution.valid();
+    if (scoring) visual.track(solution);
+    else visual.preview(false, false);
+  }
+
+  public boolean ready() {
+    return assist != null && assist.ready() && spinTime >= 0.30
+        && Math.abs(visual.speed() - assist.speedMps()) < 0.10
+        && Math.abs(visual.hoodFraction() - assist.hoodFraction()) < 0.025;
+  }
+
+  public double simulatedSpeed() { return visual.speed(); }
+  public double hoodDegrees() { return 24 * visual.hoodFraction(); }
   private double spinTime, feedDelay;
 
   public void setScoring(boolean spin, boolean raiseHood) {
+    assist = null;
     scoring = spin;
     visual.preview(spin, raiseHood);
   }
@@ -48,6 +74,7 @@ public final class IntakeIOSim implements IntakeIO {
 
   public IntakeIOSim(Supplier<Pose2d> pose) {
     this.pose = pose;
+    body = () -> BumpSurface.pose(pose.get());
     stage(pose.get());
   }
 
@@ -69,6 +96,7 @@ public final class IntakeIOSim implements IntakeIO {
     held = 0;
     jammed = deployed = false;
     flights.clear();
+    assist = null;
     scoring = false;
     spinTime = feedDelay = 0;
     visual.reset();
@@ -152,7 +180,7 @@ public final class IntakeIOSim implements IntakeIO {
     });
     spinTime = scoring ? spinTime + DT : 0;
     feedDelay -= DT;
-    boolean feeding = spinTime >= 0.30 - 1e-9 && !jammed && volts >= 0 && held > 0
+    boolean feeding = (assist == null || ready()) && spinTime >= 0.30 - 1e-9 && !jammed && volts >= 0 && held > 0
         && progress[0] >= 1;
     if (!feeding) {
       // Don't accumulate credit during idle, empty or jammed ticks.
@@ -163,11 +191,11 @@ public final class IntakeIOSim implements IntakeIO {
       held -= batch;
       System.arraycopy(capturedAt, batch, capturedAt, 0, held);
       System.arraycopy(progress, batch, progress, 0, held);
-      var release = BumpSurface.pose(robot);
+      var release = body.get();
       boolean red = field.red();
       for (int lane = 0; lane < batch; lane++) {
         double offset = (lane - (batch - 1) / 2.0) * 0.15;
-        flights.add(new FuelFlight(release, visual.hoodFraction(), red, offset));
+        flights.add(flight(release, red, offset));
       }
       shots += batch;
       lastBatch = batch;
@@ -188,31 +216,47 @@ public final class IntakeIOSim implements IntakeIO {
     inputs.jammed = jammed;
   }
 
+  private FuelFlight flight(Pose3d release, boolean red, double offset) {
+    return new FuelFlight(release, visual.hoodFraction(), red, offset,
+        assist == null ? -1 : visual.speed(), velocity.get());
+  }
+
   /** Visual practice arc only. Freeze field position and heading at release. */
   private static final class FuelFlight {
     final Pose2d origin;
     final Pose3d release;
     final double offset;
+    final Translation2d drift;
     final double duration, height, distance;
     double elapsed;
 
     final boolean red;
 
-    FuelFlight(Pose3d release, double hood, boolean red, double offset) {
+    FuelFlight(Pose3d release, double hood, boolean red, double offset, double speed, Translation2d drift) {
+      this.drift = drift;
       this.red = red;
       this.origin = release.toPose2d();
       this.release = release;
       this.offset = offset;
-      duration = 0.92 + 0.12 * hood;
-      height = 2.45 + 0.68 * hood;
-      distance = 4.2 - 0.8 * hood;
+      if (speed < 0) {
+        duration = 0.92 + 0.12 * hood;
+        height = 2.45 + 0.68 * hood;
+        distance = 4.2 - 0.8 * hood;
+      } else {
+        // The SIM arc descends through rim height at the time set by the current hood.
+        double u = 0.80;
+        duration = HubAssist.travelTime(hood) / u;
+        height = (FuelField.RIM - 0.54 * (1 - u) - 0.075 * u) / (4 * u * (1 - u));
+        distance = speed * duration;
+      }
     }
 
     Pose3d at(double t) {
       // The drum is at the back. Negative robot X follows the driver's aim on either alliance.
       double z = 0.54 * (1 - t) + 0.075 * t + 4 * height * t * (1 - t);
       var start = release.transformBy(new Transform3d(-0.245, offset, 0.54, new Rotation3d()));
-      var travel = new Translation2d(-distance * t, 0).rotateBy(origin.getRotation());
+      var travel = new Translation2d(-distance * t, 0).rotateBy(origin.getRotation())
+          .plus(drift.times(t * duration));
       return new Pose3d(start.getX() + travel.getX(), start.getY() + travel.getY(),
           z + (start.getZ() - 0.54) * (1 - t), start.getRotation());
     }
@@ -224,7 +268,7 @@ public final class IntakeIOSim implements IntakeIO {
 
   /** Predict the middle lane with the same frozen heading and arc used by an actual release. */
   public boolean aligned() {
-    var shot = new FuelFlight(BumpSurface.pose(pose.get()), visual.hoodFraction(), field.red(), 0);
+    var shot = flight(body.get(), field.red(), 0);
     double lo = 0.5, hi = 1;
     for (int i = 0; i < 16; i++) {
       double mid = (lo + hi) / 2;
@@ -248,7 +292,7 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   public Pose3d[] hopperPieces() {
-    var robot = BumpSurface.pose(pose.get());
+    var robot = body.get();
     var visible = new Pose3d[held];
     for (int n = 0; n < held; n++) {
       double t = progress[n];
@@ -264,7 +308,7 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   public Pose3d rollerPose() {
-    return BumpSurface.pose(pose.get()).transformBy(new Transform3d(
+    return body.get().transformBy(new Transform3d(
         FRONT + REACH * Math.sin(angle), 0, 0.09 + REACH * Math.cos(angle), new Rotation3d(0, rollerRad, 0)));
   }
 }

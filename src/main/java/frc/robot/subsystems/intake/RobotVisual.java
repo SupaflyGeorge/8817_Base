@@ -7,16 +7,27 @@ import edu.wpi.first.math.geometry.Rotation3d;
 /** Robot-relative display transforms for ascope/Robot_8817. No control or inventory effects. */
 final class RobotVisual {
   private boolean spinning, raised;
-  private double drum, hood;
+  private double drum, hood, speed, requestedSpeed;
+  private double automaticHood = -1;
+
+  void track(HubAssist plan) {
+    automaticHood = plan.hoodFraction();
+    requestedSpeed = plan.speedMps();
+    spinning = true;
+  }
+
+  double speed() { return speed; }
 
   void preview(boolean spin, boolean raiseHood) {
+    automaticHood = -1;
+    requestedSpeed = 0;
     spinning = spin;
     raised = raiseHood;
   }
 
   void reset() {
     preview(false, false);
-    drum = hood = 0;
+    drum = hood = speed = 0;
   }
 
   double hoodFraction() {
@@ -25,8 +36,10 @@ final class RobotVisual {
 
   void step() {
     // Illustrative rates chosen for readability in the viewer.
-    if (spinning) drum = Math.IEEEremainder(drum + 12 * IntakeIOSim.DT, 2 * Math.PI);
-    double target = raised ? -Math.toRadians(24) : 0;
+    speed += MathUtil.clamp(requestedSpeed - speed, -0.6, 0.6);
+    double displayRate = automaticHood >= 0 ? speed * 2.5 : 12;
+    if (spinning) drum = Math.IEEEremainder(drum + displayRate * IntakeIOSim.DT, 2 * Math.PI);
+    double target = -Math.toRadians(24) * (automaticHood >= 0 ? automaticHood : raised ? 1 : 0);
     hood += MathUtil.clamp(target - hood, -0.025, 0.025);
   }
 
