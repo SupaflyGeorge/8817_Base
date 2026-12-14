@@ -97,7 +97,7 @@ public final class RefinedAuto extends Command {
         var route = new RefinedAuto(drive, sim, legs, marker -> {
           if (marker.equals("IntakeOn")) intake.set(Intake.Mode.COLLECT);
           if (marker.equals("IntakeOff")) intake.set(Intake.Mode.STOW);
-        });
+        }, 0.10);
         route.addRequirements(intake);
         Command run = route.finallyDo(interrupted -> intake.set(Intake.Mode.STOW));
         chooser.addOption("SIM - " + prefix + name, run);
@@ -133,6 +133,7 @@ public final class RefinedAuto extends Command {
         -s.vx, -s.vy, s.omega, -s.ax, -s.ay, s.alpha, new double[4], new double[4]);
   }
 
+  private final double preview;
   private final Drive drive;
   private final MapleDriveSim sim;
   private final List<Leg> legs;
@@ -143,6 +144,11 @@ public final class RefinedAuto extends Command {
   private int index, nextCue, count, warmup;
 
   RefinedAuto(Drive drive, MapleDriveSim sim, List<Leg> legs, Consumer<String> event) {
+    this(drive, sim, legs, event, 0);
+  }
+
+  RefinedAuto(Drive drive, MapleDriveSim sim, List<Leg> legs, Consumer<String> event, double preview) {
+    this.preview = preview;
     this.drive = drive;
     this.sim = sim;
     this.legs = List.copyOf(legs);
@@ -214,6 +220,15 @@ public final class RefinedAuto extends Command {
     var pose = drive.getPose();
     var request = ChoreoBenchmark.follow(pose, s);
     ChoreoBenchmark.refine(request, pose, s.getPose(), sinceEnd, s.alpha);
+    // Anticipate drive lag with velocity only. Keep pose feedback and markers on authored time.
+    if (preview > 0 && sinceEnd < 0) {
+      var future = leg.timing().sample(elapsed + preview);
+      double sign = red ? -1 : 1;
+      var lead = ChassisSpeeds.fromFieldRelativeSpeeds(sign * future.vx - s.vx,
+          sign * future.vy - s.vy, 0, pose.getRotation());
+      request.vxMetersPerSecond += lead.vxMetersPerSecond;
+      request.vyMetersPerSecond += lead.vyMetersPerSecond;
+    }
     drive.runConstrained(request, limiter, AccelerationFeedforward.SELECTED_SCALE);
     Logger.recordOutput("Odometry/TrajectorySetpoint", s.getPose());
     Logger.recordOutput(ROOT + "ElapsedSeconds", elapsed);
