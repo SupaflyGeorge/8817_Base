@@ -73,6 +73,9 @@ public class RobotContainer {
     if (sim == null) return;
     // Compare the same tick before advancing the physics.
     Logger.recordOutput("Simulation/GroundTruth", sim.pose());
+    var surface = frc.robot.subsystems.drive.BumpSurface.pose(sim.pose());
+    Logger.recordOutput("Simulation/Robot3d", surface);
+    Logger.recordOutput("Simulation/OnBump", surface.getZ() > 0.001);
     Logger.recordOutput("Simulation/Baseline50Hz/Pose", sim.baselinePose());
     Logger.recordOutput("Simulation/Wheels250Hz/Pose", drive.wheelPose());
     wheels.record("Simulation/Wheels250Hz/", drive.wheelPose(), sim.pose());

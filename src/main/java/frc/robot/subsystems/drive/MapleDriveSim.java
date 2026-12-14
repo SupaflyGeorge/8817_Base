@@ -38,6 +38,9 @@ public final class MapleDriveSim implements GyroIO {
     // With the X44, 26.09:1 reduction and 0.004 kg m^2 inertia, a 4 ms
     // explicit motor step is unstable. Use 1 ms before creating any arena objects.
     SimulatedArena.overrideSimulationTimings(Milliseconds.of(20), 20);
+    // Preserve solid hubs and trenches while allowing wheels to cross all four ramps.
+    SimulatedArena.overrideInstance(
+        new org.ironmaple.simulation.seasonspecific.rebuilt2026.Arena2026Rebuilt(false));
     arena = SimulatedArena.getInstance();
     model = new SwerveDriveSimulation(MapleDriveModel.config(mass, friction), start);
     arena.addDriveTrainSimulation(model);

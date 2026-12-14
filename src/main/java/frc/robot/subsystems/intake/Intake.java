@@ -1,6 +1,7 @@
 package frc.robot.subsystems.intake;
 
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import org.littletonrobotics.junction.Logger;
 
@@ -41,6 +42,16 @@ public final class Intake extends SubsystemBase {
     Logger.processInputs("Intake", inputs);
     Logger.recordOutput("Intake/Mode", mode.name());
     if (io instanceof IntakeIOSim sim) {
+      boolean aligned = sim.aligned();
+      SmartDashboard.putNumber("Hub/Scored", inputs.scored);
+      SmartDashboard.putNumber("Hub/Shots", inputs.shots);
+      SmartDashboard.putNumber("Hub/Missed", inputs.missed);
+      SmartDashboard.putNumber("Hub/Hopper", inputs.hopperCount);
+      SmartDashboard.putBoolean("Hub/Aligned", aligned);
+      SmartDashboard.putBoolean("Hub/JustScored", sim.justScored());
+      Logger.recordOutput("Simulation/HubAligned", aligned);
+      Logger.recordOutput("Simulation/JustScored", sim.justScored());
+      Logger.recordOutput("Simulation/LastBatch", sim.lastBatch());
       Logger.recordOutput("Simulation/AirborneFuel", sim.airborne());
       Logger.recordOutput("Simulation/RobotComponents", sim.components());
       display.update(inputs, sim.rollerRad());

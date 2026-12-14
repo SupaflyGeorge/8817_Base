@@ -41,13 +41,20 @@ class FuelStudyTest {
         int before = inputs.shots;
         tick(sim, 1);
         if (inputs.shots != before) {
-          if (first == 0) first = n;
+          if (first == 0) {
+            first = n;
+            var row = sim.airborne();
+            assertEquals(3, row.length);
+            assertEquals(0.15, Math.abs(row[0].getY() - row[1].getY()), 1e-8);
+            assertEquals(0.30, Math.abs(row[0].getY() - row[2].getY()), 1e-8);
+          }
+          assertEquals(inputs.shots == 50 ? 2 : 3, inputs.shots - before);
           last = n;
         }
         assertEquals(50, inputs.hopperCount + inputs.shots);
         assertEquals(inputs.shots, inputs.scored + inputs.missed + sim.airborne().length);
       }
-      double rate = 49 / ((last - first) * 0.02);
+      double rate = (inputs.shots - sim.lastBatch()) / ((last - first) * 0.02);
       System.out.printf("BURST red=%s shots=%d scored=%d rate=%.3f last=%.2f%n",
           red, inputs.shots, inputs.scored, rate, last * 0.02);
       assertEquals(15.5, rate, 0.1);
@@ -73,11 +80,39 @@ class FuelStudyTest {
     tick(sim, 10);
     sim.setRollerVolts(0);
     tick(sim, 2);
-    assertEquals(1, inputs.shots);
+    assertEquals(3, inputs.shots);
+    assertEquals(3, sim.airborne().length);
     tick(sim, 110);
     assertEquals(3, inputs.missed);
     assertEquals(0, inputs.accuracyPercent);
     assertEquals(3, sim.fieldPieces().length);
+  }
+
+  @Test
+  void readsHubAlignmentBeforeReleaseAndScoresOnceAfterDrivingAway() {
+    var pose = new Pose2d[] {new Pose2d(1, 4.034536, Rotation2d.fromDegrees(180))};
+    var sim = new IntakeIOSim(() -> pose[0]);
+    sim.reset(Collections.nCopies(2, new Translation2d(0.5, 4.034536)));
+    sim.setDeployed(true);
+    sim.setRollerVolts(9);
+    tick(sim, 50);
+    sim.setRollerVolts(0);
+    sim.setScoring(true, false);
+    for (int n = 0; n < 15; n++) {
+      pose[0] = new Pose2d(1 + n * 0.005, 4.034536, Rotation2d.fromDegrees(180));
+      tick(sim, 1);
+    }
+    assertTrue(sim.aligned());
+    assertEquals(2, sim.airborne().length);
+    assertEquals(0, inputs.scored);
+    pose[0] = new Pose2d();
+    assertFalse(sim.aligned());
+    tick(sim, 40);
+    assertTrue(sim.justScored());
+    tick(sim, 60);
+    assertEquals(2, inputs.scored);
+    assertEquals(0, inputs.missed);
+    assertFalse(sim.justScored());
   }
 
   @Test
