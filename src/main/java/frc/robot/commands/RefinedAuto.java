@@ -29,6 +29,7 @@ import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 /** SIM only. Prepare rest-to-rest Choreo paths before enabling. */
 public final class RefinedAuto extends Command {
   private static final String ROOT = "RefinedAuto/";
+  static final double STOP_PREVIEW_SECONDS = 0.115;
   private static final double HOLD = 0.40;
   record Cue(double time, String name) {}
   record Leg(String name, BenchmarkTiming timing, Pose2d[] poses, List<Cue> cues) {}
@@ -97,7 +98,7 @@ public final class RefinedAuto extends Command {
         var route = new RefinedAuto(drive, sim, legs, marker -> {
           if (marker.equals("IntakeOn")) intake.set(Intake.Mode.COLLECT);
           if (marker.equals("IntakeOff")) intake.set(Intake.Mode.STOW);
-        }, 0.10);
+        }, STOP_PREVIEW_SECONDS);
         route.addRequirements(intake);
         Command run = route.finallyDo(interrupted -> intake.set(Intake.Mode.STOW));
         chooser.addOption("SIM - " + prefix + name, run);
@@ -133,7 +134,7 @@ public final class RefinedAuto extends Command {
         -s.vx, -s.vy, s.omega, -s.ax, -s.ay, s.alpha, new double[4], new double[4]);
   }
 
-  private final double preview;
+  private final double stopPreviewSeconds;
   private final Drive drive;
   private final MapleDriveSim sim;
   private final List<Leg> legs;
@@ -147,8 +148,8 @@ public final class RefinedAuto extends Command {
     this(drive, sim, legs, event, 0);
   }
 
-  RefinedAuto(Drive drive, MapleDriveSim sim, List<Leg> legs, Consumer<String> event, double preview) {
-    this.preview = preview;
+  RefinedAuto(Drive drive, MapleDriveSim sim, List<Leg> legs, Consumer<String> event, double stopPreviewSeconds) {
+    this.stopPreviewSeconds = stopPreviewSeconds;
     this.drive = drive;
     this.sim = sim;
     this.legs = List.copyOf(legs);
@@ -221,8 +222,13 @@ public final class RefinedAuto extends Command {
     var request = ChoreoBenchmark.follow(pose, s);
     ChoreoBenchmark.refine(request, pose, s.getPose(), sinceEnd, s.alpha);
     // Anticipate drive lag with velocity only. Keep pose feedback and markers on authored time.
-    if (preview > 0 && sinceEnd < 0) {
-      var future = leg.timing().sample(elapsed + preview);
+    if (stopPreviewSeconds > 0 && sinceEnd < 0) {
+      // Use a shorter lead in transit, then increase it over the last 400 ms.
+      // Sampling clamps at the stopped endpoint, even for very short legs.
+      double blend = Math.max(0, 1 + sinceEnd / 0.40);
+      double transit = Math.min(0.050, stopPreviewSeconds);
+      double ahead = transit + blend * (stopPreviewSeconds - transit);
+      var future = leg.timing().sample(elapsed + ahead);
       double sign = red ? -1 : 1;
       var lead = ChassisSpeeds.fromFieldRelativeSpeeds(sign * future.vx - s.vx,
           sign * future.vy - s.vy, 0, pose.getRotation());

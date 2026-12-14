@@ -10,8 +10,6 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.simulation.DriverStationSim;
 import edu.wpi.first.wpilibj.simulation.SimHooks;
 import frc.robot.subsystems.drive.Drive;
-import frc.robot.subsystems.intake.Intake;
-import frc.robot.subsystems.intake.IntakeIOSim;
 import frc.robot.subsystems.drive.MapleDriveSim;
 import frc.robot.subsystems.vision.Vision;
 import java.util.ArrayList;
@@ -50,7 +48,7 @@ class AutoStopTest {
       DriverStationSim.notifyNewData();
       DriverStation.refreshData();
       var leg = straight();
-      for (double preview : new double[] {0, .04, .06, .08, .10, .12, .14, .16, 0}) {
+      for (double preview : new double[] {RefinedAuto.STOP_PREVIEW_SECONDS, 0, .095, .105, .115, .125, .135, .145, 0, .115, .115, .115}) {
         var auto = new RefinedAuto(drive, sim, List.of(leg), event -> {}, preview);
         auto.initialize();
         double peak = 2, back = 0, squares = 0;
