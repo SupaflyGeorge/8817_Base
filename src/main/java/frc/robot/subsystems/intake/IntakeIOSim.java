@@ -3,6 +3,7 @@ package frc.robot.subsystems.intake;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.*;
 import frc.robot.subsystems.drive.RobotPhysics;
+import frc.robot.subsystems.drive.BumpSurface;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -12,7 +13,11 @@ public final class IntakeIOSim implements IntakeIO {
   static final int CAPACITY = 50;
   static final double FEED_PER_SECOND = 15.5;
   private final FuelField field = new FuelField();
+  // Provisional three-wide drum. The throughput is shared across all lanes.
+  static final int LANES = 3;
   private int shots, scored, missed;
+  private int lastBatch;
+  private double flash;
   private final List<FuelField.Bounce> bounces = new ArrayList<>();
   static final double DT = 0.020;
   static final double FRONT = RobotPhysics.LENGTH_X_METERS / 2;
@@ -57,7 +62,8 @@ public final class IntakeIOSim implements IntakeIO {
   void reset(List<Translation2d> staged) {
     field.clear();
     bounces.clear();
-    shots = scored = missed = 0;
+    shots = scored = missed = lastBatch = 0;
+    flash = 0;
     pieces.clear();
     pieces.addAll(staged);
     held = 0;
@@ -129,12 +135,14 @@ public final class IntakeIOSim implements IntakeIO {
         cooldown = 0.16;
       }
     }
+    flash = Math.max(0, flash - DT);
     flights.removeIf(flight -> {
       var before = flight.at(flight.elapsed / flight.duration);
       flight.elapsed = Math.min(flight.duration, flight.elapsed + DT);
       var after = flight.at(flight.elapsed / flight.duration);
       if (FuelField.crossesHub(before, after, flight.red)) {
         scored++;
+        flash = 0.25;
         return true;
       }
       if (flight.elapsed < flight.duration) return false;
@@ -150,13 +158,20 @@ public final class IntakeIOSim implements IntakeIO {
       // Don't accumulate credit during idle, empty or jammed ticks.
       feedDelay = Math.max(0, feedDelay);
     } else if (feedDelay <= 1e-9) {
-      // FIFO keeps newly arriving pieces from blocking settled inventory.
-      held--;
-      System.arraycopy(capturedAt, 1, capturedAt, 0, held);
-      System.arraycopy(progress, 1, progress, 0, held);
-      flights.add(new FuelFlight(robot, visual.hoodFraction(), field.red()));
-      shots++;
-      feedDelay += 1.0 / FEED_PER_SECOND;
+      int batch = 1;
+      while (batch < LANES && batch < held && progress[batch] >= 1) batch++;
+      held -= batch;
+      System.arraycopy(capturedAt, batch, capturedAt, 0, held);
+      System.arraycopy(progress, batch, progress, 0, held);
+      var release = BumpSurface.pose(robot);
+      boolean red = field.red();
+      for (int lane = 0; lane < batch; lane++) {
+        double offset = (lane - (batch - 1) / 2.0) * 0.15;
+        flights.add(new FuelFlight(release, visual.hoodFraction(), red, offset));
+      }
+      shots += batch;
+      lastBatch = batch;
+      feedDelay += batch / FEED_PER_SECOND;
     }
     inputs.pivotPositionRad = angle;
     inputs.pivotVelocityRadPerSec = delta / DT;
@@ -176,14 +191,18 @@ public final class IntakeIOSim implements IntakeIO {
   /** Visual practice arc only. Freeze field position and heading at release. */
   private static final class FuelFlight {
     final Pose2d origin;
+    final Pose3d release;
+    final double offset;
     final double duration, height, distance;
     double elapsed;
 
     final boolean red;
 
-    FuelFlight(Pose2d origin, double hood, boolean red) {
+    FuelFlight(Pose3d release, double hood, boolean red, double offset) {
       this.red = red;
-      this.origin = origin;
+      this.origin = release.toPose2d();
+      this.release = release;
+      this.offset = offset;
       duration = 0.92 + 0.12 * hood;
       height = 2.45 + 0.68 * hood;
       distance = 4.2 - 0.8 * hood;
@@ -192,9 +211,28 @@ public final class IntakeIOSim implements IntakeIO {
     Pose3d at(double t) {
       // The drum is at the back. Negative robot X follows the driver's aim on either alliance.
       double z = 0.54 * (1 - t) + 0.075 * t + 4 * height * t * (1 - t);
-      return new Pose3d(origin).transformBy(
-          new Transform3d(-0.245 - distance * t, 0, z, new Rotation3d()));
+      var start = release.transformBy(new Transform3d(-0.245, offset, 0.54, new Rotation3d()));
+      var travel = new Translation2d(-distance * t, 0).rotateBy(origin.getRotation());
+      return new Pose3d(start.getX() + travel.getX(), start.getY() + travel.getY(),
+          z + (start.getZ() - 0.54) * (1 - t), start.getRotation());
     }
+  }
+
+  public int lastBatch() { return lastBatch; }
+
+  public boolean justScored() { return flash > 0; }
+
+  /** Predict the middle lane with the same frozen heading and arc used by an actual release. */
+  public boolean aligned() {
+    var shot = new FuelFlight(BumpSurface.pose(pose.get()), visual.hoodFraction(), field.red(), 0);
+    double lo = 0.5, hi = 1;
+    for (int i = 0; i < 16; i++) {
+      double mid = (lo + hi) / 2;
+      if (shot.at(mid).getZ() > FuelField.RIM) lo = mid;
+      else hi = mid;
+    }
+    var p = shot.at(hi);
+    return FuelField.inside(p.getX(), p.getY(), shot.red);
   }
 
   public Pose3d[] airborne() {
@@ -210,7 +248,7 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   public Pose3d[] hopperPieces() {
-    var robot = new Pose3d(pose.get());
+    var robot = BumpSurface.pose(pose.get());
     var visible = new Pose3d[held];
     for (int n = 0; n < held; n++) {
       double t = progress[n];
@@ -226,7 +264,7 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   public Pose3d rollerPose() {
-    return new Pose3d(pose.get()).transformBy(new Transform3d(
+    return BumpSurface.pose(pose.get()).transformBy(new Transform3d(
         FRONT + REACH * Math.sin(angle), 0, 0.09 + REACH * Math.cos(angle), new Rotation3d(0, rollerRad, 0)));
   }
 }

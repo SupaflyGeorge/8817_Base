@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.geometry.*;
+import frc.robot.subsystems.drive.BumpSurface;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -24,9 +25,17 @@ class IntakeDisplayTest {
     assertEquals(4.5, captured.getY(), 1e-8);
     assertEquals(0.075, captured.getZ(), 1e-8);
     for (int n = 0; n < 20; n++) sim.updateInputs(inputs);
+    // The original (5, 2) point is on the blue ramp. Check both coordinate frames.
     pose[0] = new Pose2d(5, 2, Rotation2d.fromDegrees(180));
+    var tilted = sim.hopperPieces()[0];
+    assertTrue(tilted.getZ() > 0.415);
+    var local = tilted.relativeTo(BumpSurface.pose(pose[0]));
+    assertEquals(0.1, local.getX(), 1e-8);
+    assertEquals(0, local.getY(), 1e-8);
+    assertEquals(0.415, local.getZ(), 1e-8);
+    pose[0] = new Pose2d(6, 2, Rotation2d.fromDegrees(180));
     var held = sim.hopperPieces()[0];
-    assertEquals(4.9, held.getX(), 1e-8);
+    assertEquals(5.9, held.getX(), 1e-8);
     assertEquals(2, held.getY(), 1e-8);
     assertEquals(0.415, held.getZ(), 1e-8);
     sim.setRollerVolts(-7);

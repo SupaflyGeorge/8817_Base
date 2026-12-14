@@ -32,8 +32,8 @@
                 "sources": [
                   {
                     "type": "robot",
-                    "logKey": "/RealOutputs/Simulation/GroundTruth",
-                    "logType": "Pose2d",
+                    "logKey": "/RealOutputs/Simulation/Robot3d",
+                    "logType": "Pose3d",
                     "visible": true,
                     "options": {
                       "model": "8817 Buccaneers"

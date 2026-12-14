@@ -74,13 +74,21 @@ final class FuelField {
     return output.toArray(Pose3d[]::new);
   }
 
-  // MapleSim RebuiltHub geometry. Credit one descending center crossing on the own-alliance hub.
+  // 2026 manual 5.4. Approximate the opening as a level regular hexagon.
+  static final double RIM = 72 * 0.0254;
+  static final double HALF_WIDTH = 41.7 * 0.0254 / 2;
+
+  static boolean inside(double x, double y, boolean red) {
+    double dx = Math.abs(x - (red ? 11.938 : 4.5974));
+    double dy = Math.abs(y - 4.034536);
+    return Math.max(dx, 0.5 * dx + Math.sqrt(0.75) * dy) < HALF_WIDTH;
+  }
+
   static boolean crossesHub(Pose3d before, Pose3d after, boolean red) {
-    double rim = 1.5748;
-    if (before.getZ() <= rim || after.getZ() > rim) return false;
-    double u = (before.getZ() - rim) / (before.getZ() - after.getZ());
+    if (before.getZ() <= RIM || after.getZ() > RIM) return false;
+    double u = (before.getZ() - RIM) / (before.getZ() - after.getZ());
     var p = before.getTranslation().interpolate(after.getTranslation(), u);
-    return Math.hypot(p.getX() - (red ? 11.938 : 4.5974), p.getY() - 4.034536) < 0.5969;
+    return inside(p.getX(), p.getY(), red);
   }
 
   /** Simple damped bounce and roll before returning a miss to the ground simulation. */
