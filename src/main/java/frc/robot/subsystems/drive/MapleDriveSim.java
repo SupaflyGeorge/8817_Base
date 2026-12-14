@@ -35,7 +35,7 @@ public final class MapleDriveSim implements GyroIO {
     this(start, RobotPhysics.MASS_KG, RobotPhysics.WHEEL_COF);
   }
 
-  public MapleDriveSim(Pose2d start, double mass, double friction) {
+  public MapleDriveSim(Pose2d start, double massKg, double friction) {
     // With the X44, 26.09:1 reduction and 0.004 kg m^2 inertia, a 4 ms
     // explicit motor step is unstable. Use 1 ms before creating any arena objects.
     SimulatedArena.overrideSimulationTimings(Milliseconds.of(20), 20);
@@ -44,11 +44,11 @@ public final class MapleDriveSim implements GyroIO {
         new org.ironmaple.simulation.seasonspecific.rebuilt2026.Arena2026Rebuilt(false));
     arena = SimulatedArena.getInstance();
     ramp.reset(start);
-    model = new SwerveDriveSimulation(MapleDriveModel.config(mass, friction), start) {
+    model = new SwerveDriveSimulation(MapleDriveModel.config(massKg, friction), start) {
       @Override
       public void simulationSubTick() {
         super.simulationSubTick();
-        ramp.step(this, mass);
+        ramp.step(this, massKg);
       }
     };
     arena.addDriveTrainSimulation(model);
