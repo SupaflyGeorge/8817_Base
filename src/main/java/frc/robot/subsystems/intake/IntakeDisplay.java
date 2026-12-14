@@ -37,8 +37,8 @@ final class IntakeDisplay {
     view.getRoot("Hopper", CENTER - 0.29, 0.33)
         .append(new LoggedMechanismLigament2d("Floor", 0.58, 0, 5, STEEL));
     for (int n = 0; n < slots.length; n++) {
-      slots[n] = view.getRoot("Slot" + n, CENTER + 0.225 - n * 0.09, 0.365)
-          .append(new LoggedMechanismLigament2d("Fuel", 0.085, 90, 12, EMPTY));
+      slots[n] = view.getRoot("Slot" + n, CENTER + 0.243 - (n % 10) * 0.054, 0.35 + (n / 10) * 0.032)
+          .append(new LoggedMechanismLigament2d("Fuel", 0.023, 90, 6, EMPTY));
     }
     status = view.getRoot("State", CENTER - 0.29, 0.52)
         .append(new LoggedMechanismLigament2d("Indicator", 0.58, 0, 6, STEEL));

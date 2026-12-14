@@ -150,6 +150,8 @@ public class RobotContainer {
 
     if (sim != null) {
       var practice = new IntakeIOSim(sim::pose);
+      practice.setRedAlliance(() -> DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
+          == DriverStation.Alliance.Red);
       var intake = new Intake(practice);
       var reverse = controller.rightBumper();
       var hood = controller.leftBumper();
@@ -165,6 +167,8 @@ public class RobotContainer {
         practice.setScoring(false, false);
         intake.set(Intake.Mode.STOW);
       }, intake));
+      controller.povLeft().and(DriverStation::isTeleopEnabled)
+          .onTrue(Commands.runOnce(practice::loadField, intake));
       controller.povDown().and(DriverStation::isTeleopEnabled)
           .onTrue(Commands.runOnce(() -> practice.stage(sim.pose()), intake));
       controller.povUp().and(DriverStation::isTeleopEnabled)
