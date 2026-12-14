@@ -21,6 +21,19 @@ class ChoreoEditorTest {
         var doc = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
         var samples = doc.getAsJsonObject("trajectory").getAsJsonArray("samples");
         if (samples.size() == 0) continue;
+        // Choreo's animation slider reads snapshot.waypoints for every nonempty preview.
+        var snapshot = doc.get("snapshot");
+        assertTrue(snapshot != null && snapshot.isJsonObject(), file + " needs a preview snapshot");
+        var points = snapshot.getAsJsonObject().getAsJsonArray("waypoints");
+        assertNotNull(points, file.toString());
+        assertTrue(points.size() >= 2, file.toString());
+        assertEquals(doc.getAsJsonObject("trajectory").getAsJsonArray("waypoints").size(),
+            points.size(), file.toString());
+        for (var point : points) {
+          for (String key : List.of("x", "y", "heading")) {
+            assertTrue(point.getAsJsonObject().getAsJsonPrimitive(key).isNumber(), file + " " + key);
+          }
+        }
         String name = file.getFileName().toString().replaceFirst("[.]traj$", "");
         var leg = RefinedAuto.prepare(List.of("8817/" + name), true).get(0);
         double duration = samples.get(samples.size() - 1).getAsJsonObject().get("t").getAsDouble();

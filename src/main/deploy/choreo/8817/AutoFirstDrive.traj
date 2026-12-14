@@ -875,5 +875,71 @@
       "val": 0.04
     }
   },
-  "snapshot": null
+  "snapshot": {
+    "waypoints": [
+      {
+        "x": 2,
+        "y": 4,
+        "heading": 0,
+        "intervals": 30,
+        "split": false,
+        "fixTranslation": true,
+        "fixHeading": true,
+        "overrideIntervals": false
+      },
+      {
+        "x": 3.25,
+        "y": 4,
+        "heading": 0,
+        "intervals": 30,
+        "split": false,
+        "fixTranslation": true,
+        "fixHeading": true,
+        "overrideIntervals": false
+      }
+    ],
+    "constraints": [
+      {
+        "from": "first",
+        "to": null,
+        "data": {
+          "type": "StopPoint",
+          "props": {}
+        },
+        "enabled": true
+      },
+      {
+        "from": "last",
+        "to": null,
+        "data": {
+          "type": "StopPoint",
+          "props": {}
+        },
+        "enabled": true
+      },
+      {
+        "from": "first",
+        "to": "last",
+        "data": {
+          "type": "MaxVelocity",
+          "props": {
+            "max": 2
+          }
+        },
+        "enabled": true
+      },
+      {
+        "from": "first",
+        "to": "last",
+        "data": {
+          "type": "MaxAcceleration",
+          "props": {
+            "max": 5
+          }
+        },
+        "enabled": true
+      }
+    ],
+    "targetDt": 0.04
+  }
 }
