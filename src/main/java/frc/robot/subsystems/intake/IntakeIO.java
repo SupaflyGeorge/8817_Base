@@ -11,6 +11,11 @@ public interface IntakeIO {
     public double rollerVelocityRadPerSec;
     public double rollerAppliedVolts;
     public double rollerCurrentAmps;
+    public int shots;
+    public int scored;
+    public int missed;
+    public double accuracyPercent;
+    public boolean fieldMode;
     public int hopperCount;
     public boolean jammed;
     public boolean full;

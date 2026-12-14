@@ -37,7 +37,7 @@ class IntakeIOSimTest {
 
   @Test
   void respectsCapacityAndClearsJamOnlyAfterSustainedReverse() {
-    sim.reset(Collections.nCopies(7, new Translation2d(0.5, 0)));
+    sim.reset(Collections.nCopies(51, new Translation2d(0.5, 0)));
     sim.injectJam();
     sim.setDeployed(true);
     sim.setRollerVolts(9);
@@ -51,9 +51,9 @@ class IntakeIOSimTest {
     tick(1);
     assertFalse(inputs.jammed);
     sim.setRollerVolts(9);
-    tick(100);
+    tick(360);
     assertTrue(inputs.full);
-    assertEquals(6, inputs.hopperCount);
+    assertEquals(50, inputs.hopperCount);
     assertEquals(0, inputs.rollerAppliedVolts);
     assertEquals(1, sim.fieldPieces().length);
   }

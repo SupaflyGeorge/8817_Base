@@ -234,6 +234,82 @@
               "controllerUUID": "prdx7t2eedan6n46dxrjfu7eisf16f9o",
               "renderer": null,
               "controlsHeight": 200
+            },
+            {
+              "type": 1,
+              "title": "Scoring",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/Intake/Shots",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2878ee",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/Intake/Scored",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00ba89",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/Intake/Missed",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e34838",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/Intake/HopperCount",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#fab824",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/Intake/AccuracyPercent",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#a476e8",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "buccaneers8817scoring2026control",
+              "renderer": null,
+              "controlsHeight": 200
             }
           ]
         }

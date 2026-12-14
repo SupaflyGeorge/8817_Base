@@ -7,9 +7,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Isolated practice pieces. All dimensions and response times are provisional SIM estimates. */
+/** Practice or MapleSim field pieces. All dimensions and response times are provisional SIM estimates. */
 public final class IntakeIOSim implements IntakeIO {
-  static final int CAPACITY = 6;
+  static final int CAPACITY = 50;
+  static final double FEED_PER_SECOND = 15.5;
+  private final FuelField field = new FuelField();
+  private int shots, scored, missed;
+  private final List<FuelField.Bounce> bounces = new ArrayList<>();
   static final double DT = 0.020;
   static final double FRONT = RobotPhysics.LENGTH_X_METERS / 2;
   static final double REACH = 0.32;
@@ -51,6 +55,9 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   void reset(List<Translation2d> staged) {
+    field.clear();
+    bounces.clear();
+    shots = scored = missed = 0;
     pieces.clear();
     pieces.addAll(staged);
     held = 0;
@@ -61,6 +68,16 @@ public final class IntakeIOSim implements IntakeIO {
     visual.reset();
     rollerRad = 0;
     angle = speed = volts = reverseTime = cooldown = 0;
+  }
+
+  /** Explicit field mode keeps the three-piece autonomous fixture independent. */
+  public void loadField() {
+    reset(List.of());
+    field.load();
+  }
+
+  public void setRedAlliance(java.util.function.BooleanSupplier red) {
+    field.red = red;
   }
 
   public void injectJam() {
@@ -81,6 +98,7 @@ public final class IntakeIOSim implements IntakeIO {
   @Override
   public void updateInputs(IntakeIOInputs inputs) {
     var robot = pose.get();
+    bounces.removeIf(b -> b.step(field, pieces));
     double delta = MathUtil.clamp((deployed ? Math.PI / 2 : 0) - angle, -6 * DT, 6 * DT);
     angle += delta;
     boolean ready = angle >= Math.toRadians(85);
@@ -98,44 +116,58 @@ public final class IntakeIOSim implements IntakeIO {
     for (int n = 0; n < held; n++) progress[n] = Math.min(1, progress[n] + DT / 0.30);
     if (!jammed && cooldown <= 0) {
       if (applied > 0 && speed > 45 && held < CAPACITY) {
-        for (int n = 0; n < pieces.size(); n++) {
-          var local = pieces.get(n).minus(robot.getTranslation()).rotateBy(robot.getRotation().unaryMinus());
-          if (local.getX() >= FRONT && local.getX() <= FRONT + REACH
-              && Math.abs(local.getY()) <= 0.31) {
-            capturedAt[held] = local;
-            progress[held] = 0;
-            pieces.remove(n);
-            held++;
-            cooldown = 0.10;
-            break;
-          }
+        var local = field.collect(robot, pieces);
+        if (local != null) {
+          capturedAt[held] = local;
+          progress[held++] = 0;
+          cooldown = 0.10;
         }
       } else if (applied < 0 && speed < -40 && held > 0) {
         held--;
         var offset = new Translation2d(FRONT + REACH + 0.20, (held % 3 - 1) * 0.20);
-        pieces.add(robot.getTranslation().plus(offset.rotateBy(robot.getRotation())));
+        field.drop(robot.getTranslation().plus(offset.rotateBy(robot.getRotation())), pieces);
         cooldown = 0.16;
       }
     }
     flights.removeIf(flight -> {
-      flight.elapsed += DT;
+      var before = flight.at(flight.elapsed / flight.duration);
+      flight.elapsed = Math.min(flight.duration, flight.elapsed + DT);
+      var after = flight.at(flight.elapsed / flight.duration);
+      if (FuelField.crossesHub(before, after, flight.red)) {
+        scored++;
+        return true;
+      }
       if (flight.elapsed < flight.duration) return false;
-      pieces.add(flight.at(1).toPose2d().getTranslation());
+      missed++;
+      bounces.add(new FuelField.Bounce(after.toPose2d().getTranslation(), flight.origin.getRotation()));
       return true;
     });
     spinTime = scoring ? spinTime + DT : 0;
-    feedDelay = Math.max(0, feedDelay - DT);
-    if (spinTime >= 0.30 && feedDelay <= 0 && !jammed && volts >= 0
-        && held > 0 && progress[held - 1] >= 1) {
+    feedDelay -= DT;
+    boolean feeding = spinTime >= 0.30 - 1e-9 && !jammed && volts >= 0 && held > 0
+        && progress[0] >= 1;
+    if (!feeding) {
+      // Don't accumulate credit during idle, empty or jammed ticks.
+      feedDelay = Math.max(0, feedDelay);
+    } else if (feedDelay <= 1e-9) {
+      // FIFO keeps newly arriving pieces from blocking settled inventory.
       held--;
-      flights.add(new FuelFlight(robot, visual.hoodFraction()));
-      feedDelay = 0.24;
+      System.arraycopy(capturedAt, 1, capturedAt, 0, held);
+      System.arraycopy(progress, 1, progress, 0, held);
+      flights.add(new FuelFlight(robot, visual.hoodFraction(), field.red()));
+      shots++;
+      feedDelay += 1.0 / FEED_PER_SECOND;
     }
     inputs.pivotPositionRad = angle;
     inputs.pivotVelocityRadPerSec = delta / DT;
     inputs.rollerVelocityRadPerSec = speed;
     inputs.rollerAppliedVolts = applied;
     inputs.rollerCurrentAmps = Math.min(40, Math.abs(applied - speed / 12) * 4 + Math.abs(speed) * 0.03);
+    inputs.shots = shots;
+    inputs.scored = scored;
+    inputs.missed = missed;
+    inputs.accuracyPercent = scored + missed == 0 ? 0 : 100.0 * scored / (scored + missed);
+    inputs.fieldMode = field.active();
     inputs.hopperCount = held;
     inputs.full = held == CAPACITY;
     inputs.jammed = jammed;
@@ -147,7 +179,10 @@ public final class IntakeIOSim implements IntakeIO {
     final double duration, height, distance;
     double elapsed;
 
-    FuelFlight(Pose2d origin, double hood) {
+    final boolean red;
+
+    FuelFlight(Pose2d origin, double hood, boolean red) {
+      this.red = red;
       this.origin = origin;
       duration = 0.92 + 0.12 * hood;
       height = 2.45 + 0.68 * hood;
@@ -167,8 +202,7 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   public Pose3d[] fieldPieces() {
-    return pieces.stream().map(p -> new Pose3d(p.getX(), p.getY(), 0.075, new Rotation3d()))
-        .toArray(Pose3d[]::new);
+    return field.poses(pieces, bounces);
   }
 
   double rollerRad() {
@@ -181,15 +215,11 @@ public final class IntakeIOSim implements IntakeIO {
     for (int n = 0; n < held; n++) {
       double t = progress[n];
       double blend = t * t * (3 - 2 * t);
-      // Two rows of three, center first, then either side.
-      double x = n < 3 ? 0.10 : -0.10;
-      double y = switch (n % 3) {
-        case 1 -> -0.19;
-        case 2 -> 0.19;
-        default -> 0;
-      };
+      // Display proxy with 5 x 5 slots in each of two layers.
+      double x = 0.10 + new double[] {0, -0.11, 0.11, -0.22, -0.33}[n / 5 % 5];
+      double y = new double[] {0, -0.12, 0.12, -0.24, 0.24}[n % 5];
       var point = capturedAt[n].interpolate(new Translation2d(x, y), blend);
-      double z = 0.075 + 0.34 * blend + 0.21 * Math.sin(Math.PI * t);
+      double z = 0.075 + (0.34 + 0.13 * (n / 25)) * blend + 0.21 * Math.sin(Math.PI * t);
       visible[n] = robot.transformBy(new Transform3d(point.getX(), point.getY(), z, new Rotation3d()));
     }
     return visible;
