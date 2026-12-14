@@ -16,6 +16,7 @@ import org.ironmaple.simulation.drivesims.SwerveDriveSimulation;
 
 /** Owns one shared chassis and the single arena step per simulation loop. */
 public final class MapleDriveSim implements GyroIO {
+  private final RampDynamics ramp = new RampDynamics();
   private final SwerveDriveSimulation model;
   private final SimulatedArena arena;
   private final ModuleIOSim[] modules = new ModuleIOSim[4];
@@ -34,7 +35,7 @@ public final class MapleDriveSim implements GyroIO {
     this(start, RobotPhysics.MASS_KG, RobotPhysics.WHEEL_COF);
   }
 
-  public MapleDriveSim(Pose2d start, double mass, double friction) {
+  public MapleDriveSim(Pose2d start, double massKg, double friction) {
     // With the X44, 26.09:1 reduction and 0.004 kg m^2 inertia, a 4 ms
     // explicit motor step is unstable. Use 1 ms before creating any arena objects.
     SimulatedArena.overrideSimulationTimings(Milliseconds.of(20), 20);
@@ -42,7 +43,14 @@ public final class MapleDriveSim implements GyroIO {
     SimulatedArena.overrideInstance(
         new org.ironmaple.simulation.seasonspecific.rebuilt2026.Arena2026Rebuilt(false));
     arena = SimulatedArena.getInstance();
-    model = new SwerveDriveSimulation(MapleDriveModel.config(mass, friction), start);
+    ramp.reset(start);
+    model = new SwerveDriveSimulation(MapleDriveModel.config(massKg, friction), start) {
+      @Override
+      public void simulationSubTick() {
+        super.simulationSubTick();
+        ramp.step(this, massKg);
+      }
+    };
     arena.addDriveTrainSimulation(model);
     model.getGyroSimulation().setRotation(start.getRotation());
     for (int i = 0; i < modules.length; i++) {
@@ -85,9 +93,21 @@ public final class MapleDriveSim implements GyroIO {
 
   /** Called once when starting a selected SIM routine, never between its legs. */
   public void placeForAuto(Pose2d start) {
+    ramp.reset(start);
     model.setSimulationWorldPose(start);
     model.setRobotSpeeds(new edu.wpi.first.math.kinematics.ChassisSpeeds());
     model.getGyroSimulation().setRotation(start.getRotation());
+  }
+
+  public edu.wpi.first.math.geometry.Pose3d pose3d() { return ramp.pose(pose()); }
+
+  public double rampForceNewtons() { return ramp.forceX; }
+
+  public boolean airborne() { return ramp.airborne; }
+
+  public edu.wpi.first.math.geometry.Translation2d fieldVelocity() {
+    var v = model.getDriveTrainSimulatedChassisSpeedsFieldRelative();
+    return new edu.wpi.first.math.geometry.Translation2d(v.vxMetersPerSecond, v.vyMetersPerSecond);
   }
 
   public Pose2d pose() {

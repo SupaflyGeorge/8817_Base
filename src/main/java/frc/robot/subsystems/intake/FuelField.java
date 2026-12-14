@@ -78,9 +78,13 @@ final class FuelField {
   static final double RIM = 72 * 0.0254;
   static final double HALF_WIDTH = 41.7 * 0.0254 / 2;
 
+  static Translation2d center(boolean red) {
+    return new Translation2d(red ? 11.938 : 4.5974, 4.034536);
+  }
+
   static boolean inside(double x, double y, boolean red) {
-    double dx = Math.abs(x - (red ? 11.938 : 4.5974));
-    double dy = Math.abs(y - 4.034536);
+    double dx = Math.abs(x - center(red).getX());
+    double dy = Math.abs(y - center(red).getY());
     return Math.max(dx, 0.5 * dx + Math.sqrt(0.75) * dy) < HALF_WIDTH;
   }
 

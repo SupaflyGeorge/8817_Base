@@ -43,6 +43,12 @@ public final class Intake extends SubsystemBase {
     Logger.recordOutput("Intake/Mode", mode.name());
     if (io instanceof IntakeIOSim sim) {
       boolean aligned = sim.aligned();
+      SmartDashboard.putBoolean("Hub/Ready", sim.ready());
+      SmartDashboard.putNumber("Hub/HoodDegrees", sim.hoodDegrees());
+      SmartDashboard.putNumber("Hub/SimSpeedMps", sim.simulatedSpeed());
+      Logger.recordOutput("Simulation/HubReady", sim.ready());
+      Logger.recordOutput("Simulation/HoodDegrees", sim.hoodDegrees());
+      Logger.recordOutput("Simulation/SimSpeedMps", sim.simulatedSpeed());
       SmartDashboard.putNumber("Hub/Scored", inputs.scored);
       SmartDashboard.putNumber("Hub/Shots", inputs.shots);
       SmartDashboard.putNumber("Hub/Missed", inputs.missed);

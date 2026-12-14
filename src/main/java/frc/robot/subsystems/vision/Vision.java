@@ -62,9 +62,14 @@ public final class Vision extends SubsystemBase {
     return VecBuilder.fill(xy, xy, o.tagCount() > 1 ? 0.06 * scale : 1e6);
   }
 
+  public boolean hasRecentPose() {
+    double age = Logger.getTimestamp() / 1e6 - lastFused;
+    return lastFused > drive.lastPoseResetSeconds() && age >= 0 && age <= 0.50;
+  }
+
   @Override
   public void periodic() {
-    if (scene != null) scene.update(sim.pose());
+    if (scene != null) scene.update(sim.pose3d());
     double now = Logger.getTimestamp() / 1e6;
     var batch = new ArrayList<PoseObservation>();
     for (int i = 0; i < cameras.length; i++) {

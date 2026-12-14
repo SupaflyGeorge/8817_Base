@@ -65,6 +65,12 @@ public class DriveCommands {
       DoubleSupplier xSupplier,
       DoubleSupplier ySupplier,
       DoubleSupplier omegaSupplier) {
+    return joystickDrive(drive, xSupplier, ySupplier, omegaSupplier, () -> null);
+  }
+
+  public static Command joystickDrive(
+      Drive drive, DoubleSupplier xSupplier, DoubleSupplier ySupplier, DoubleSupplier omegaSupplier,
+      Supplier<frc.robot.subsystems.intake.HubAssist> assist) {
     return Commands.run(
         () -> {
           // Get linear velocity
@@ -74,15 +80,20 @@ public class DriveCommands {
           // Apply rotation deadband
           double omega = MathUtil.applyDeadband(omegaSupplier.getAsDouble(), DEADBAND);
 
-          // Square rotation value for more precise control
-          omega = Math.copySign(omega * omega, omega);
+          // Keep mid-stick authority with a lower SIM ceiling. Preserve hardware shaping.
+          double squared = Math.copySign(omega * omega, omega);
+          omega = edu.wpi.first.wpilibj.RobotBase.isSimulation() ? 0.3 * omega + 0.7 * squared : squared;
+          var plan = assist.get();
+          double turnLimit = drive.getMaxAngularSpeedRadPerSec();
+          if (edu.wpi.first.wpilibj.RobotBase.isSimulation()) turnLimit = Math.min(turnLimit, 5.0);
+          double turn = plan != null && plan.valid() ? plan.turnRate() : omega * turnLimit;
 
           // Convert to field relative speeds & send command
           ChassisSpeeds speeds =
               new ChassisSpeeds(
                   linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec(),
                   linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec(),
-                  omega * drive.getMaxAngularSpeedRadPerSec());
+                  turn);
           boolean isFlipped =
               DriverStation.getAlliance().isPresent()
                   && DriverStation.getAlliance().get() == Alliance.Red;
