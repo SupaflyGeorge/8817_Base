@@ -10,6 +10,10 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.drive.AccelerationFeedforward;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.HubAssist;
+import frc.robot.subsystems.vision.Vision;
+import edu.wpi.first.wpilibj2.command.Commands;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import frc.robot.subsystems.intake.IntakeIOSim;
 import frc.robot.subsystems.drive.MapleDriveSim;
 import frc.robot.subsystems.drive.SwerveLimiter;
@@ -30,6 +34,10 @@ public final class RefinedAuto extends Command {
   record Leg(String name, BenchmarkTiming timing, Pose2d[] poses, List<Cue> cues) {}
 
   static List<Leg> prepare(List<String> names) {
+    return prepare(names, false);
+  }
+
+  static List<Leg> prepare(List<String> names, boolean authored) {
     if (names.isEmpty()) throw new IllegalArgumentException("Empty routine");
     var legs = new ArrayList<Leg>();
     Pose2d last = null;
@@ -49,7 +57,7 @@ public final class RefinedAuto extends Command {
         throw new IllegalArgumentException("Discontinuous start at " + name);
       }
       last = nodes.get(nodes.size() - 1).getPose();
-      var timing = BenchmarkTiming.plan(path);
+      var timing = authored ? BenchmarkTiming.authored(path) : BenchmarkTiming.plan(path);
       var cues = path.events().stream()
           .map(e -> new Cue(timing.eventTime(e.timestamp), e.event))
           .sorted(Comparator.comparingDouble(Cue::time)).toList();
@@ -59,16 +67,51 @@ public final class RefinedAuto extends Command {
   }
 
   public static void addChoices(LoggedDashboardChooser<Command> chooser, Drive drive, MapleDriveSim sim,
-      Intake intake, IntakeIOSim practice) {
+      Intake intake, IntakeIOSim practice, Vision vision) {
     try {
       var all = prepare(ChoreoBenchmark.ROUTES);
       Consumer<String> event = name -> System.out.println("SIM Choreo marker " + name);
       chooser.addOption("SIM - Refined Out and Back", new RefinedAuto(drive, sim, all.subList(0, 2), event));
       chooser.addOption("SIM - Refined Full Course", new RefinedAuto(drive, sim, all, event));
       chooser.addOption("SIM - Intake Pickup", pickup(drive, sim, all, intake, practice));
+      chooser.addOption("SIM - Pickup and Score", pickup(drive, sim, all, intake, practice)
+          .andThen(score(drive, intake, practice, vision)));
     } catch (RuntimeException ex) {
       DriverStation.reportError("Refined autos unavailable - " + ex.getMessage(), false);
     }
+    var folder = new java.io.File(edu.wpi.first.wpilibj.Filesystem.getDeployDirectory(), "choreo");
+    var files = folder.listFiles(file -> file.isFile() && file.getName().startsWith("Auto")
+        && file.getName().endsWith(".traj"));
+    if (files == null) return;
+    Arrays.sort(files);
+    for (var file : files) {
+      String name = file.getName().substring(0, file.getName().length() - 5);
+      try {
+        var legs = prepare(List.of(name), true);
+        var route = new RefinedAuto(drive, sim, legs, marker -> {
+          if (marker.equals("IntakeOn")) intake.set(Intake.Mode.COLLECT);
+          if (marker.equals("IntakeOff")) intake.set(Intake.Mode.STOW);
+        });
+        route.addRequirements(intake);
+        Command run = route.finallyDo(interrupted -> intake.set(Intake.Mode.STOW));
+        chooser.addOption("SIM - " + name, run);
+      } catch (RuntimeException ex) {
+        DriverStation.reportError("Skipping " + name + " - " + ex.getMessage(), false);
+      }
+    }
+  }
+
+  static Command score(Drive drive, Intake intake, IntakeIOSim practice, Vision vision) {
+    return Commands.runEnd(() -> {
+      boolean red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
+          == DriverStation.Alliance.Red;
+      var plan = HubAssist.solve(drive.getPose(), drive.getChassisSpeeds(), red, vision.hasRecentPose());
+      drive.runVelocity(new ChassisSpeeds(0, 0, plan.turnRate()));
+      practice.trackHub(plan);
+    }, () -> {
+      practice.setScoring(false, false);
+      drive.stop();
+    }, drive, intake).withTimeout(6);
   }
 
   // The 2026 red origin is a half-turn about field center in blue coordinates.

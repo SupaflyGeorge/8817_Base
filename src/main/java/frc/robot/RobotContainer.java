@@ -208,7 +208,7 @@ public class RobotContainer {
           .onTrue(Commands.runOnce(() -> practice.stage(sim.pose()), intake));
       controller.povUp().and(this::driverEnabled).and(this::practiceMode)
           .onTrue(Commands.runOnce(practice::injectJam, intake));
-      frc.robot.commands.RefinedAuto.addChoices(autoChooser, drive, sim, intake, practice);
+      frc.robot.commands.RefinedAuto.addChoices(autoChooser, drive, sim, intake, practice, vision);
       autoChooser.addOption("SIM - Choreo Benchmark",
           new frc.robot.commands.ChoreoBenchmark(drive, sim));
       autoChooser.addOption("SIM - Choreo Constrained",

@@ -24,6 +24,19 @@ final class BenchmarkTiming {
     rates = new double[timestamps.length];
   }
 
+  static BenchmarkTiming authored(Trajectory<SwerveSample> path) {
+    var plan = new BenchmarkTiming(path);
+    for (int i = 0; i < plan.rates.length; i++) {
+      plan.rates[i] = 1;
+      double t = path.samples().get(i).t;
+      if (!Double.isFinite(t) || (i > 0 && t <= plan.timestamps[i - 1])) {
+        throw new IllegalArgumentException("Invalid timestamp in " + path.name());
+      }
+      plan.timestamps[i] = t;
+    }
+    return plan;
+  }
+
   private static double rate(int level) {
     return ChoreoBenchmark.FAST_PLAYBACK - level * 0.025;
   }
