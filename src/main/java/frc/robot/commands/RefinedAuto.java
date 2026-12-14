@@ -29,7 +29,7 @@ import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 /** SIM only. Prepare rest-to-rest Choreo paths before enabling. */
 public final class RefinedAuto extends Command {
   private static final String ROOT = "RefinedAuto/";
-  static final double STOP_PREVIEW_SECONDS = 0.115;
+  static final double STOP_PREVIEW_SECONDS = 0.150;
   private static final double HOLD = 0.40;
   record Cue(double time, String name) {}
   record Leg(String name, BenchmarkTiming timing, Pose2d[] poses, List<Cue> cues) {}
