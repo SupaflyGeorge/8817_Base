@@ -40,6 +40,11 @@ final class RampDynamics {
     // A wheel entering from the side must not create an unbounded vertical impulse.
     double limit = 0.30 * (body.getLinearVelocity().getMagnitude()
         + 0.41 * Math.abs(body.getAngularVelocity()));
+    // Dissipate some horizontal motion at touchdown, scaled by the vertical impact.
+    if (airborneLastTick && vz < -0.25) {
+      double loss = Math.min(0.18, -vz * 0.045);
+      body.setLinearVelocity(body.getLinearVelocity().product(1 - loss));
+    }
     vz = airborneLastTick ? 0 : Math.min(limit, (floor - z) / DT);
     z = floor;
     for (var wheel : wheels) {
@@ -51,7 +56,7 @@ final class RampDynamics {
       double speed = body.getLinearVelocity().x
           - body.getAngularVelocity() * (point.getY() - pose.getY());
       double load = mass * G / wheels.length;
-      double fx = -load * (grade / (1 + grade * grade) + 0.055 * Math.tanh(speed / 0.15));
+      double fx = -load * (grade / (1 + grade * grade) + 0.105 * Math.tanh(speed / 0.15));
       body.applyForce(new Vector2(fx, 0), new Vector2(point.getX(), point.getY()));
       forceX += fx;
     }

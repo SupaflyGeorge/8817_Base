@@ -61,7 +61,10 @@ class FuelStudyTest {
       assertEquals(15, first);
       assertEquals(50, inputs.scored);
       assertEquals(100, inputs.accuracyPercent);
-      assertEquals(0, sim.fieldPieces().length);
+      assertEquals(50, sim.fieldPieces().length);
+      for (var piece : sim.fieldPieces()) {
+        assertTrue(red ? piece.getX() < 11.3 : piece.getX() > 5.2);
+      }
     }
   }
 

@@ -85,7 +85,7 @@ public class DriveCommands {
           omega = edu.wpi.first.wpilibj.RobotBase.isSimulation() ? 0.3 * omega + 0.7 * squared : squared;
           var plan = assist.get();
           double turnLimit = drive.getMaxAngularSpeedRadPerSec();
-          if (edu.wpi.first.wpilibj.RobotBase.isSimulation()) turnLimit = Math.min(turnLimit, 5.0);
+          if (edu.wpi.first.wpilibj.RobotBase.isSimulation()) turnLimit = Math.min(turnLimit, 6.25);
           double turn = plan != null && plan.valid() ? plan.turnRate() : omega * turnLimit;
 
           // Convert to field relative speeds & send command
