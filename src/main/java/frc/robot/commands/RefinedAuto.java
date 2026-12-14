@@ -80,6 +80,12 @@ public final class RefinedAuto extends Command {
       DriverStation.reportError("Refined autos unavailable - " + ex.getMessage(), false);
     }
     var folder = new java.io.File(edu.wpi.first.wpilibj.Filesystem.getDeployDirectory(), "choreo");
+    addAuthored(chooser, drive, sim, intake, folder, "");
+    addAuthored(chooser, drive, sim, intake, new java.io.File(folder, "8817"), "8817/");
+  }
+
+  private static void addAuthored(LoggedDashboardChooser<Command> chooser, Drive drive,
+      MapleDriveSim sim, Intake intake, java.io.File folder, String prefix) {
     var files = folder.listFiles(file -> file.isFile() && file.getName().startsWith("Auto")
         && file.getName().endsWith(".traj"));
     if (files == null) return;
@@ -87,14 +93,14 @@ public final class RefinedAuto extends Command {
     for (var file : files) {
       String name = file.getName().substring(0, file.getName().length() - 5);
       try {
-        var legs = prepare(List.of(name), true);
+        var legs = prepare(List.of(prefix + name), true);
         var route = new RefinedAuto(drive, sim, legs, marker -> {
           if (marker.equals("IntakeOn")) intake.set(Intake.Mode.COLLECT);
           if (marker.equals("IntakeOff")) intake.set(Intake.Mode.STOW);
         });
         route.addRequirements(intake);
         Command run = route.finallyDo(interrupted -> intake.set(Intake.Mode.STOW));
-        chooser.addOption("SIM - " + name, run);
+        chooser.addOption("SIM - " + prefix + name, run);
       } catch (RuntimeException ex) {
         DriverStation.reportError("Skipping " + name + " - " + ex.getMessage(), false);
       }

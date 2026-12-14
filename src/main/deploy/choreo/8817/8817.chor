@@ -1,0 +1,84 @@
+{
+  "name": "8817",
+  "version": 2,
+  "type": "Swerve",
+  "variables": {
+    "expressions": {},
+    "poses": {}
+  },
+  "config": {
+    "frontLeft": {
+      "x": {
+        "exp": "9.875 in",
+        "val": 0.25082499999999996
+      },
+      "y": {
+        "exp": "12.375 in",
+        "val": 0.31432499999999997
+      }
+    },
+    "backLeft": {
+      "x": {
+        "exp": "-9.875 in",
+        "val": -0.25082499999999996
+      },
+      "y": {
+        "exp": "12.375 in",
+        "val": 0.31432499999999997
+      }
+    },
+    "mass": {
+      "exp": "127.5 lbs",
+      "val": 57.833027175000005
+    },
+    "inertia": {
+      "exp": "6.11171 kg m^2",
+      "val": 6.11171
+    },
+    "gearing": {
+      "exp": "5.2734375",
+      "val": 5.2734375
+    },
+    "radius": {
+      "exp": "2 in",
+      "val": 0.0508
+    },
+    "vmax": {
+      "exp": "5800 RPM",
+      "val": 607.3745796940267
+    },
+    "tmax": {
+      "exp": "1.552 N*m",
+      "val": 1.552
+    },
+    "cof": {
+      "exp": "1.2",
+      "val": 1.2
+    },
+    "bumper": {
+      "front": {
+        "exp": "14.375 in",
+        "val": 0.365125
+      },
+      "side": {
+        "exp": "16.875 in",
+        "val": 0.428625
+      },
+      "back": {
+        "exp": "14.375 in",
+        "val": 0.365125
+      }
+    },
+    "differentialTrackWidth": {
+      "exp": "24.75 in",
+      "val": 0.6286499999999999
+    }
+  },
+  "generationFeatures": [],
+  "codegen": {
+    "root": null,
+    "genVars": false,
+    "genTrajData": false,
+    "useChoreoLib": true
+  }
+}
