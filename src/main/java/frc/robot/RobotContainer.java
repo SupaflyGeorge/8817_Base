@@ -40,6 +40,19 @@ public class RobotContainer {
   // Subsystems
   private final Drive drive;
   private MapleDriveSim sim;
+  private frc.robot.subsystems.intake.SimMatch match;
+
+  public void tickMatch() {
+    if (match != null) match.tick(sim.pose3d().getZ(), sim.airborne(), sim.rampForceNewtons());
+  }
+
+  private boolean driverEnabled() {
+    return match == null || (DriverStation.isTeleopEnabled() && match.driver());
+  }
+
+  private boolean practiceMode() {
+    return match == null || match.practice();
+  }
   private frc.robot.subsystems.intake.HubAssist hubPlan;
 
   private final ErrorStats wheels = new ErrorStats();
@@ -160,10 +173,12 @@ public class RobotContainer {
       practice.setRedAlliance(() -> DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
           == DriverStation.Alliance.Red);
       var intake = new Intake(practice);
+      match = new frc.robot.subsystems.intake.SimMatch(
+          practice, intake, drive, controller.getHID(), this::getAutonomousCommand);
       var reverse = controller.rightBumper();
       var hood = controller.leftBumper();
       intake.setDefaultCommand(Commands.runEnd(() -> {
-        boolean teleop = DriverStation.isTeleopEnabled();
+        boolean teleop = driverEnabled();
         boolean clearing = teleop && reverse.getAsBoolean();
         boolean shoot = teleop && !clearing && controller.getRightTriggerAxis() > 0.5;
         boolean manual = hood.getAsBoolean();
@@ -187,13 +202,13 @@ public class RobotContainer {
         practice.setScoring(false, false);
         intake.set(Intake.Mode.STOW);
       }, intake));
-      controller.povLeft().and(DriverStation::isTeleopEnabled)
+      controller.povLeft().and(this::driverEnabled).and(this::practiceMode)
           .onTrue(Commands.runOnce(practice::loadField, intake));
-      controller.povDown().and(DriverStation::isTeleopEnabled)
+      controller.povDown().and(this::driverEnabled).and(this::practiceMode)
           .onTrue(Commands.runOnce(() -> practice.stage(sim.pose()), intake));
-      controller.povUp().and(DriverStation::isTeleopEnabled)
+      controller.povUp().and(this::driverEnabled).and(this::practiceMode)
           .onTrue(Commands.runOnce(practice::injectJam, intake));
-      frc.robot.commands.RefinedAuto.addChoices(autoChooser, drive, sim, intake, practice);
+      frc.robot.commands.RefinedAuto.addChoices(autoChooser, drive, sim, intake, practice, vision);
       autoChooser.addOption("SIM - Choreo Benchmark",
           new frc.robot.commands.ChoreoBenchmark(drive, sim));
       autoChooser.addOption("SIM - Choreo Constrained",
@@ -236,13 +251,13 @@ public class RobotContainer {
     drive.setDefaultCommand(
         DriveCommands.joystickDrive(
             drive,
-            () -> -controller.getLeftY(),
-            () -> -controller.getLeftX(),
-            () -> -controller.getRightX(), () -> hubPlan));
+            () -> driverEnabled() ? -controller.getLeftY() : 0,
+            () -> driverEnabled() ? -controller.getLeftX() : 0,
+            () -> driverEnabled() ? -controller.getRightX() : 0, () -> driverEnabled() ? hubPlan : null));
 
     // Lock to 0° when A button is held
     controller
-        .a()
+        .a().and(this::driverEnabled)
         .whileTrue(
             DriveCommands.joystickDriveAtAngle(
                 drive,
@@ -252,12 +267,12 @@ public class RobotContainer {
 
     if (sim != null) {
       // SIM diagnostic: bypass the stick and command a slow turn while held.
-      controller.povRight().whileTrue(
+      controller.povRight().and(this::driverEnabled).and(this::practiceMode).whileTrue(
           Commands.runEnd(
               () -> drive.runVelocity(new edu.wpi.first.math.kinematics.ChassisSpeeds(0, 0, -1.5)),
               drive::stop, drive));
       // Reset the estimates and counters without teleporting the simulated chassis.
-      controller.y().onTrue(Commands.runOnce(() -> {
+      controller.y().and(this::practiceMode).onTrue(Commands.runOnce(() -> {
         drive.setPose(sim.pose());
         sim.resetBaseline();
         wheels.reset();
@@ -267,11 +282,11 @@ public class RobotContainer {
     }
 
     // Switch to X pattern when X button is pressed
-    controller.x().onTrue(Commands.runOnce(drive::stopWithX, drive));
+    controller.x().and(this::driverEnabled).onTrue(Commands.runOnce(drive::stopWithX, drive));
 
     // Reset gyro to 0° when B button is pressed
     controller
-        .b()
+        .b().and(this::practiceMode)
         .onTrue(
             Commands.runOnce(
                     () ->

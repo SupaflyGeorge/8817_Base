@@ -17,6 +17,41 @@ public final class IntakeIOSim implements IntakeIO {
   static final int LANES = 3;
   private int shots, scored, missed;
   private int lastBatch;
+  private MatchClock clock = MatchClock.at(-1, false);
+  private int inactive, exit;
+  private final List<HubReturn> returns = new ArrayList<>();
+
+  public void setClock(MatchClock state) { clock = state; }
+  public int points() { return scored; }
+  public int inactiveFuel() { return inactive; }
+
+  // Four exits facing the neutral zone. Stagger successive rows and spread landing locations.
+  private static final class HubReturn {
+    final boolean red;
+    final int port;
+    final double travel;
+    double age;
+
+    HubReturn(boolean red, int sequence) {
+      this.red = red;
+      port = sequence % 4;
+      travel = 0.95 + 0.17 * ((sequence / 4) % 9);
+    }
+
+    Pose3d pose() {
+      var center = FuelField.center(red);
+      double u = Math.min(1, Math.max(0, (age - 0.32) / 0.68));
+      double sign = red ? -1 : 1;
+      double y = (port - 1.5) * 0.29845;
+      if (age < 0.32) {
+        double t = age / 0.32;
+        return new Pose3d(center.getX() + sign * 0.65 * t, center.getY() + y * t,
+            FuelField.RIM + (0.33 - FuelField.RIM) * t, new Rotation3d());
+      }
+      return new Pose3d(center.getX() + sign * (0.65 + travel * u),
+          center.getY() + y * (1 + u), 0.33 - 0.255 * u + 0.74 * u * (1 - u), new Rotation3d());
+    }
+  }
   private double flash;
   private final List<FuelField.Bounce> bounces = new ArrayList<>();
   static final double DT = 0.020;
@@ -83,7 +118,9 @@ public final class IntakeIOSim implements IntakeIO {
     for (double y : new double[] {0, -0.20, 0.20}) {
       staged.add(start.getTranslation().plus(new Translation2d(1.75, y).rotateBy(start.getRotation())));
     }
-    reset(staged);
+    if (clock.auto() && field.active()) {
+      for (var piece : staged) field.drop(piece, pieces);
+    } else reset(staged);
   }
 
   void reset(List<Translation2d> staged) {
@@ -96,6 +133,8 @@ public final class IntakeIOSim implements IntakeIO {
     held = 0;
     jammed = deployed = false;
     flights.clear();
+    returns.clear();
+    exit = inactive = 0;
     assist = null;
     scoring = false;
     spinTime = feedDelay = 0;
@@ -164,13 +203,22 @@ public final class IntakeIOSim implements IntakeIO {
       }
     }
     flash = Math.max(0, flash - DT);
+    returns.removeIf(piece -> {
+      piece.age += DT;
+      if (piece.age < 1) return false;
+      field.drop(piece.pose().toPose2d().getTranslation(), pieces);
+      return true;
+    });
     flights.removeIf(flight -> {
       var before = flight.at(flight.elapsed / flight.duration);
       flight.elapsed = Math.min(flight.duration, flight.elapsed + DT);
       var after = flight.at(flight.elapsed / flight.duration);
       if (FuelField.crossesHub(before, after, flight.red)) {
-        scored++;
-        flash = 0.25;
+        returns.add(new HubReturn(flight.red, exit++));
+        if (clock.counts(flight.red)) {
+          scored++;
+          flash = 0.25;
+        } else inactive++;
         return true;
       }
       if (flight.elapsed < flight.duration) return false;
@@ -209,7 +257,8 @@ public final class IntakeIOSim implements IntakeIO {
     inputs.shots = shots;
     inputs.scored = scored;
     inputs.missed = missed;
-    inputs.accuracyPercent = scored + missed == 0 ? 0 : 100.0 * scored / (scored + missed);
+    inputs.inactive = inactive;
+    inputs.accuracyPercent = scored + missed + inactive == 0 ? 0 : 100.0 * (scored + inactive) / (scored + missed + inactive);
     inputs.fieldMode = field.active();
     inputs.hopperCount = held;
     inputs.full = held == CAPACITY;
@@ -284,7 +333,11 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   public Pose3d[] fieldPieces() {
-    return field.poses(pieces, bounces);
+    var floor = field.poses(pieces, bounces);
+    if (returns.isEmpty()) return floor;
+    var all = java.util.Arrays.copyOf(floor, floor.length + returns.size());
+    for (int n = 0; n < returns.size(); n++) all[floor.length + n] = returns.get(n).pose();
+    return all;
   }
 
   double rollerRad() {
