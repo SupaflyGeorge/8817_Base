@@ -38,7 +38,7 @@ class DepotAutoTest {
       DriverStationSim.setDsAttached(true);
       DriverStationSim.setEnabled(true);
       DriverStationSim.setAutonomous(false);
-      int passes = 0;
+      int passes = 0, staged = 0;
       for (int trial = 0; trial < 4; trial++) {
         boolean red = trial % 2 == 1;
         DriverStationSim.setAllianceStationId(red ? AllianceStationID.Red1 : AllianceStationID.Blue1);
@@ -55,8 +55,10 @@ class DepotAutoTest {
           if (n == 0) {
             assertEquals(8, practice.hopperPieces().length);
             var fuel = java.util.Arrays.stream(practice.fieldPieces());
-            long depot = fuel.filter(p -> red ? p.getX() > 15.9 : p.getX() < 0.6).count();
-            assertEquals(24, depot);
+            long depot = fuel.filter(p -> red ? p.getX() > 15.9 && p.getY() < 3
+                : p.getX() < 0.6 && p.getY() > 5).count();
+            System.out.printf("DEPOT red=%s staged=%d total=%d%n", red, depot, practice.fieldPieces().length);
+            if (depot == 24) staged++;
           }
           peak = Math.max(peak, intake.count());
           elapsed = n * .02;
@@ -87,6 +89,7 @@ class DepotAutoTest {
         SimHooks.stepTiming(.02);
         sim.step();
       }
+      assertEquals(4, staged);
       assertEquals(4, passes);
     } finally {
       scheduler.cancelAll();
