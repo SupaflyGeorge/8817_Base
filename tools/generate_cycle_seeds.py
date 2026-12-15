@@ -15,7 +15,8 @@ def numeric(obj):
         return [numeric(v) for v in obj]
     return obj
 
-def profile(name, points, cues, vmax):
+def profile(name, points, cues, vmax, velocities=None):
+    velocities = velocities or {}
     doc = json.loads((root/'AutoFirstDrive.traj').read_text())
     doc['name'] = name
     params = doc['params']
@@ -23,7 +24,7 @@ def profile(name, points, cues, vmax):
     params['waypoints'] = []
     params['constraints'] = [
         dict(enabled=True, data=dict(type='StopPoint', props={}), **{'from': i, 'to': None})
-        for i in range(len(points))]
+        for i in range(len(points)) if i not in velocities]
     for kind, value, unit in [('MaxVelocity', vmax, 'm/s'), ('MaxAcceleration', 5, 'm/s^2')]:
         params['constraints'].append({'from':'first', 'to':'last', 'enabled':True,
             'data':{'type':kind, 'props':{'max':dict(exp=f'{value} {unit}', val=value)}}})
@@ -46,15 +47,20 @@ def profile(name, points, cues, vmax):
             u = j/n
             duration = n*sample_dt
             sample = dict(t=round((tick+j)*sample_dt,4),fx=[0]*4,fy=[0]*4)
-            for start,end,keys in [(x,nx,('x','vx','ax')), (y,ny,('y','vy','ay')),
-                                   (math.radians(h),math.radians(nh),('heading','omega','alpha'))]:
+            for axis,(start,end,keys) in enumerate([(x,nx,('x','vx','ax')), (y,ny,('y','vy','ay')),
+                                   (math.radians(h),math.radians(nh),('heading','omega','alpha'))]):
+                # Quintic Hermite, zero endpoint accelerations. Carry speed through the trench.
+                a = velocities.get(i, (0,0,0))[axis] * duration
+                b = velocities.get(i+1, (0,0,0))[axis] * duration
                 d = end-start
-                values = (start+d*u**3*(10-15*u+6*u*u), d*30*u*u*(1-u)**2/duration,
-                          d*60*u*(1-u)*(1-2*u)/duration**2)
+                c3, c4, c5 = 10*d-6*a-4*b, -15*d+8*a+7*b, 6*d-3*a-3*b
+                values = (start+a*u+c3*u**3+c4*u**4+c5*u**5,
+                          (a+3*c3*u**2+4*c4*u**3+5*c5*u**4)/duration,
+                          (6*c3*u+12*c4*u**2+20*c5*u**3)/duration**2)
                 for key,value in zip(keys,values):
                     sample[key] = round(value,9)
             assert math.hypot(sample['vx'],sample['vy']) <= vmax
-            assert math.hypot(sample['ax'],sample['ay']) <= 5
+            assert math.hypot(sample['ax'],sample['ay']) <= 5, (name,i,sample)
             data['samples'].append(sample)
         tick += n
     doc['events'] = [{'name':label, 'from':dict(target=i,targetTimestamp=data['waypoints'][i],
@@ -63,7 +69,21 @@ def profile(name, points, cues, vmax):
     print(name,data['waypoints'])
     (root/(name+'.traj')).write_text(json.dumps(doc,indent=2)+'\n')
 
-profile('CycleDepot', [(3.30,5.96,180,41), (1.105,5.74,180,22), (.955,6.085,180,22),
-                       (.795,5.73,180,21), (.655,6.065,180,18), (.64,5.73,180,43), (3.10,5.50,136,0)], [('IntakeOn',0),('IntakeOff',5)], 3)
-profile('CycleNeutral', [(3.10,5.50,136,57), (6.69,5.50,0,57), (8.32,5.50,0,65),
-                         (3.10,5.50,136,0)], [('IntakeOn',1),('IntakeOff',2)], 4)
+if __name__ == '__main__':
+    import sys
+    if sys.argv[1:] == ['--trench']:
+        # Blue coordinates. Return facing away from the hub for the rear drum.
+        score = (3.10, 5.50, 136)
+        profile('TrenchFirst', [(3.48,7.30,0,32), (5.50,7.30,0,35),
+                (7.06,5.88,-18,32), (8.46,5.40,0,63), (*score,0)],
+                [('IntakeOn',1),('IntakeOff',3)], 4.2, {1:(2.35,0,0), 2:(.8,-.58,0)})
+        profile('TrenchSecond', [(*score,38), (3.48,7.30,0,26), (5.50,7.30,0,32),
+                (7.06,6.21,-8,36), (8.93,5.74,0,65), (*score,0)],
+                [('IntakeOn',2),('IntakeOff',4)], 4.3, {1:(1.0,0,0), 2:(2.35,0,0), 3:(.85,-.32,0)})
+    elif len(sys.argv) == 1:
+        profile('CycleDepot', [(3.30,5.96,180,41), (1.105,5.74,180,22), (.955,6.085,180,22),
+                               (.795,5.73,180,21), (.655,6.065,180,18), (.64,5.73,180,43), (3.10,5.50,136,0)], [('IntakeOn',0),('IntakeOff',5)], 3)
+        profile('CycleNeutral', [(3.10,5.50,136,57), (6.69,5.50,0,57), (8.32,5.50,0,65),
+                                 (3.10,5.50,136,0)], [('IntakeOn',1),('IntakeOff',2)], 4)
+    else:
+        raise SystemExit('usage: generate_cycle_seeds.py [--trench]')

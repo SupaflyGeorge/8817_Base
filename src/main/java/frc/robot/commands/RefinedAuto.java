@@ -89,6 +89,12 @@ public final class RefinedAuto extends Command {
     } catch (RuntimeException ex) {
       DriverStation.reportError("Depot + Neutral unavailable - " + ex.getMessage(), false);
     }
+    try {
+      chooser.addOption("SIM - Trench Double Swipe",
+          new AdaptiveCycle(drive, sim, intake, practice, vision, true).command());
+    } catch (RuntimeException ex) {
+      DriverStation.reportError("Trench Double Swipe unavailable - " + ex.getMessage(), false);
+    }
     var folder = new java.io.File(edu.wpi.first.wpilibj.Filesystem.getDeployDirectory(), "choreo");
     addAuthored(chooser, drive, sim, intake, folder, "");
     addAuthored(chooser, drive, sim, intake, new java.io.File(folder, "8817"), "8817/");
@@ -213,6 +219,13 @@ public final class RefinedAuto extends Command {
 
   private boolean placeAtStart = true;
 
+  private double holdSeconds = HOLD;
+
+  RefinedAuto withEndHold(double seconds) {
+    holdSeconds = seconds;
+    return this;
+  }
+
   RefinedAuto continueFromHere() {
     placeAtStart = false;
     return this;
@@ -310,7 +323,7 @@ public final class RefinedAuto extends Command {
       Logger.recordOutput(ROOT + "MarkerCount", ++count);
       event.accept(cue.name());
     }
-    if (sinceEnd >= HOLD && ++index < legs.size()) begin();
+    if (sinceEnd >= holdSeconds && ++index < legs.size()) begin();
   }
 
   @Override
