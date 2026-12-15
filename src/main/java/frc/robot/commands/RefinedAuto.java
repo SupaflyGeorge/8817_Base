@@ -81,7 +81,7 @@ public final class RefinedAuto extends Command {
       DriverStation.reportError("Refined autos unavailable - " + ex.getMessage(), false);
     }
     try {
-      chooser.addOption("SIM - Depot Single Swipe", depot(drive, sim, intake, practice, vision));
+      chooser.addOption("SIM - Depot Single Swipe", depot(drive, sim, intake, practice, vision).command());
     } catch (RuntimeException ex) {
       DriverStation.reportError("Depot Single Swipe unavailable - " + ex.getMessage(), false);
     }
@@ -113,7 +113,9 @@ public final class RefinedAuto extends Command {
     }
   }
 
-  static Command depot(Drive drive, MapleDriveSim sim, Intake intake,
+  record DepotRun(Command command, RefinedAuto route) {}
+
+  static DepotRun depot(Drive drive, MapleDriveSim sim, Intake intake,
       IntakeIOSim practice, Vision vision) {
     var legs = prepare(List.of("8817/DepotCollect", "8817/DepotReturn"), true);
     var route = new RefinedAuto(drive, sim, legs, marker -> {
@@ -121,7 +123,7 @@ public final class RefinedAuto extends Command {
       if (marker.equals("IntakeOff")) intake.set(Intake.Mode.STOW);
     }, STOP_PREVIEW_SECONDS);
     route.addRequirements(intake);
-    return route.beforeStarting(() -> {
+    var command = route.beforeStarting(() -> {
       intake.set(Intake.Mode.STOW);
       practice.startDepot();
     }).andThen(() -> intake.set(Intake.Mode.STOW))
@@ -132,6 +134,7 @@ public final class RefinedAuto extends Command {
           practice.setScoring(false, false);
           drive.stop();
         });
+    return new DepotRun(command, route);
   }
 
   static Command score(Drive drive, Intake intake, IntakeIOSim practice, Vision vision) {
@@ -169,6 +172,12 @@ public final class RefinedAuto extends Command {
   private SwerveLimiter limiter;
   private boolean red;
   private int index, nextCue, count, warmup;
+  private double trackingSquares;
+  private int trackingSamples;
+
+  double trackingRms() {
+    return trackingSamples == 0 ? Double.NaN : Math.sqrt(trackingSquares / trackingSamples);
+  }
 
   RefinedAuto(Drive drive, MapleDriveSim sim, List<Leg> legs, Consumer<String> event) {
     this(drive, sim, legs, event, 0);
@@ -208,6 +217,7 @@ public final class RefinedAuto extends Command {
     red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue) == DriverStation.Alliance.Red;
     index = count = nextCue = 0;
     warmup = 2;
+    trackingSquares = trackingSamples = 0;
     clock.stop();
     drive.stop();
     sim.placeForAuto(start());
@@ -245,6 +255,13 @@ public final class RefinedAuto extends Command {
     var s = leg.timing().sample(elapsed);
     if (red) s = flip(s);
     var pose = drive.getPose();
+    // Measure the exact sample used this tick. Ground truth never enters the controller.
+    if (sinceEnd <= 0) {
+      double error = sim.pose().getTranslation().getDistance(s.getPose().getTranslation());
+      trackingSquares += error * error;
+      trackingSamples++;
+      Logger.recordOutput(ROOT + "TrackingRmsMeters", trackingRms());
+    }
     var request = ChoreoBenchmark.follow(pose, s);
     ChoreoBenchmark.refine(request, pose, s.getPose(), sinceEnd, s.alpha);
     // Anticipate drive lag with velocity only. Keep pose feedback and markers on authored time.

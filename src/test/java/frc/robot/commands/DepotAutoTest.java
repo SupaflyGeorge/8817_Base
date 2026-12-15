@@ -33,7 +33,8 @@ class DepotAutoTest {
       var intake = new Intake(practice);
       var pad = new XboxController(0);
       var buttons = new XboxControllerSim(pad);
-      var selected = RefinedAuto.depot(drive, sim, intake, practice, vision);
+      var run = RefinedAuto.depot(drive, sim, intake, practice, vision);
+      var selected = run.command();
       var match = new SimMatch(practice, intake, drive, pad, () -> selected);
       DriverStationSim.setDsAttached(true);
       DriverStationSim.setEnabled(true);
@@ -43,8 +44,8 @@ class DepotAutoTest {
         boolean red = trial % 2 == 1;
         DriverStationSim.setAllianceStationId(red ? AllianceStationID.Red1 : AllianceStationID.Blue1);
         practice.setRedAlliance(() -> red);
-        int peak = 0, samples = 0;
-        double squares = 0, elapsed = 0;
+        int peak = 0;
+        double elapsed = 0;
         for (int n = 0; n <= 1000; n++) {
           buttons.setStartButton(n == 0);
           buttons.setBackButton(false);
@@ -62,21 +63,11 @@ class DepotAutoTest {
           }
           peak = Math.max(peak, intake.count());
           elapsed = n * .02;
-          double t = elapsed - .02;
-          for (var leg : legs) {
-            if (t >= 0 && t <= leg.timing().duration()) {
-              var goal = leg.timing().sample(t).getPose();
-              if (red) goal = RefinedAuto.flip(goal);
-              squares += Math.pow(goal.getTranslation().getDistance(sim.pose().getTranslation()), 2);
-              samples++;
-            }
-            t -= leg.timing().duration() + .40;
-          }
           if (!selected.isScheduled()) break;
           SimHooks.stepTiming(.02);
           sim.step();
         }
-        double rms = Math.sqrt(squares / samples);
+        double rms = run.route().trackingRms();
         System.out.printf("DEPOT trial=%d red=%s collected=%d scored=%d time=%.2f rms=%.4f pose=%s%n",
             trial, red, peak - 8, practice.points(), elapsed, rms, sim.pose());
         if (peak > 8 && practice.points() > 8 && elapsed < 20 && practice.finishedFeeding()
@@ -91,6 +82,28 @@ class DepotAutoTest {
       }
       assertEquals(4, staged);
       assertEquals(4, passes);
+
+      // Standalone Autonomous must reset without a Start event, and be safe to cancel.
+      DriverStationSim.setAutonomous(true);
+      DriverStationSim.notifyNewData();
+      DriverStation.refreshData();
+      scheduler.schedule(selected);
+      for (int n = 0; n < 30; n++) {
+        scheduler.run();
+        SimHooks.stepTiming(.02);
+        sim.step();
+      }
+      assertTrue(selected.isScheduled());
+      assertEquals(8, intake.count());
+      assertTrue(practice.components()[1].getX() > .5);
+      scheduler.cancel(selected);
+      for (int n = 0; n < 20; n++) {
+        scheduler.run();
+        SimHooks.stepTiming(.02);
+        sim.step();
+      }
+      assertEquals(.09226153, practice.components()[1].getX(), 1e-6);
+      for (var wheel : drive.copyTargets()) assertEquals(0, wheel.speedMetersPerSecond, 1e-8);
     } finally {
       scheduler.cancelAll();
       DriverStationSim.resetData();
