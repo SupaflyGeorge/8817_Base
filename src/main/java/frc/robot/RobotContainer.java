@@ -17,6 +17,9 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.commands.DriveCommands;
+import frc.robot.commands.Navigation;
+import edu.wpi.first.wpilibj2.command.button.Trigger;
+import java.util.function.BooleanSupplier;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.intake.Intake;
@@ -255,31 +258,32 @@ public class RobotContainer {
             () -> driverEnabled() ? -controller.getLeftX() : 0,
             () -> driverEnabled() ? -controller.getRightX() : 0, () -> driverEnabled() ? hubPlan : null));
 
-    // Lock to 0° when A button is held
-    controller
-        .a().and(this::driverEnabled)
-        .whileTrue(
-            DriveCommands.joystickDriveAtAngle(
-                drive,
-                () -> -controller.getLeftY(),
-                () -> -controller.getLeftX(),
-                () -> Rotation2d.kZero));
-
+    var headingLock = DriveCommands.joystickDriveAtAngle(
+        drive, () -> -controller.getLeftY(), () -> -controller.getLeftX(), () -> Rotation2d.kZero);
     if (sim != null) {
-      // SIM diagnostic: bypass the stick and command a slow turn while held.
+      edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.setDefaultNumberArray(
+          Navigation.OBSTACLES, new double[0]);
       controller.povRight().and(this::driverEnabled).and(this::practiceMode).whileTrue(
           Commands.runEnd(
               () -> drive.runVelocity(new edu.wpi.first.math.kinematics.ChassisSpeeds(0, 0, -1.5)),
               drive::stop, drive));
-      // Reset the estimates and counters without teleporting the simulated chassis.
-      controller.y().and(this::practiceMode).onTrue(Commands.runOnce(() -> {
+      bindApproach(controller.a(), Navigation.Goal.DEPOT, this::driverEnabled,
+          headingLock.until(() -> !controller.getHID().getAButton() || !driverEnabled()));
+      bindApproach(controller.x(), Navigation.Goal.SCORE, this::driverEnabled,
+          Commands.runOnce(drive::stopWithX, drive));
+      bindApproach(controller.y(), Navigation.Goal.TOWER, this::practiceMode, Commands.runOnce(() -> {
         drive.setPose(sim.pose());
         sim.resetBaseline();
         wheels.reset();
         highRate.reset();
         baseline.reset();
       }, drive).ignoringDisable(true));
+      bindApproach(controller.b(), Navigation.Goal.OUTPOST, this::practiceMode,
+          Commands.runOnce(() -> drive.setPose(
+              new Pose2d(drive.getPose().getTranslation(), Rotation2d.kZero)), drive).ignoringDisable(true));
+      return;
     }
+    controller.a().and(this::driverEnabled).whileTrue(headingLock);
 
     // Switch to X pattern when X button is pressed
     controller.x().and(this::driverEnabled).onTrue(Commands.runOnce(drive::stopWithX, drive));
@@ -294,6 +298,23 @@ public class RobotContainer {
                             new Pose2d(drive.getPose().getTranslation(), Rotation2d.kZero)),
                     drive)
                 .ignoringDisable(true));
+  }
+
+  private boolean overrideNavigation() {
+    return !driverEnabled() || Navigation.manual(controller.getLeftX(), controller.getLeftY(),
+        controller.getRightX(), controller.getRightTriggerAxis());
+  }
+
+  private void bindApproach(Trigger button, Navigation.Goal goal, BooleanSupplier legacyAllowed,
+      Command legacy) {
+    // Decide once on the face-button edge. Releasing the modifier first must not reset odometry.
+    var assist = Navigation.to(drive, goal, this::overrideNavigation);
+    button.onTrue(Commands.deferredProxy(() -> {
+      if (controller.getHID().getRightStickButton()) {
+        return overrideNavigation() ? Commands.none() : assist;
+      }
+      return legacyAllowed.getAsBoolean() ? legacy : Commands.none();
+    }).ignoringDisable(true));
   }
 
   /**

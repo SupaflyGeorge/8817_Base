@@ -66,6 +66,16 @@
                   },
                   {
                     "type": "trajectory",
+                    "logKey": "/RealOutputs/Navigation/Outline",
+                    "logType": "Pose2d[]",
+                    "visible": true,
+                    "options": {
+                      "color": "#00e7cf",
+                      "size": "bold"
+                    }
+                  },
+                  {
+                    "type": "trajectory",
                     "logKey": "/RealOutputs/Odometry/Trajectory",
                     "logType": "Pose2d[]",
                     "visible": true,
