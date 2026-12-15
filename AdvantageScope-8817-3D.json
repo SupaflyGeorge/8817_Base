@@ -490,7 +490,7 @@
                 "leftSources": [
                   {
                     "type": "stepped",
-                    "logKey": "/RealOutputs/Cycle/Depot",
+                    "logKey": "/RealOutputs/Cycle/FirstSwipe",
                     "logType": "Number",
                     "visible": true,
                     "options": {
