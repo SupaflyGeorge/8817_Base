@@ -136,7 +136,7 @@ public class Drive extends SubsystemBase {
         this::getPose,
         this::setPose,
         this::getChassisSpeeds,
-        this::runVelocity,
+        this::runPlannerVelocity,
         new PPHolonomicDriveController(
             new PIDConstants(5.0, 0.0, 0.0), new PIDConstants(5.0, 0.0, 0.0)),
         PP_CONFIG,
@@ -174,8 +174,13 @@ public class Drive extends SubsystemBase {
     }
     odometryLock.unlock();
 
+    // A gap in the planner stream ends the sequence, including a path interrupted
+    // before it emitted its terminal zero. Never reuse stale steering or FF history.
+    if (plannerLimiter != null && !plannerUpdated) stop();
+    plannerUpdated = false;
     // Stop moving when disabled
     if (DriverStation.isDisabled()) {
+      plannerLimiter = null;
       for (var module : modules) {
         module.stop();
       }
@@ -230,6 +235,7 @@ public class Drive extends SubsystemBase {
    * @param speeds Speeds in meters/sec
    */
   public void runVelocity(ChassisSpeeds speeds) {
+    plannerLimiter = null;
     // Calculate module setpoints
     ChassisSpeeds discreteSpeeds = ChassisSpeeds.discretize(speeds, 0.02);
     SwerveModuleState[] setpointStates = kinematics.toSwerveModuleStates(discreteSpeeds);
@@ -248,12 +254,35 @@ public class Drive extends SubsystemBase {
     return new SwerveLimiter(getModuleStates(), refined);
   }
 
+  private SwerveLimiter plannerLimiter;
+  private boolean plannerUpdated;
+
+  /** AutoBuilder emits continuous robot-relative speeds. Preserve the hardware output path. */
+  void runPlannerVelocity(ChassisSpeeds request) {
+    // PathPlanner can emit exactly one stop at the end. Do not leave a partial ramp active.
+    if (Constants.currentMode != Mode.SIM
+        || (request.vxMetersPerSecond == 0 && request.vyMetersPerSecond == 0
+            && request.omegaRadiansPerSecond == 0)) {
+      runVelocity(request);
+      return;
+    }
+    if (plannerLimiter == null) plannerLimiter = newSimLimiter(true);
+    plannerUpdated = true;
+    runPathVelocity(request, plannerLimiter);
+  }
+
+  /** Both SIM followers use the same physical bounds and acceleration feedforward. */
+  public void runPathVelocity(ChassisSpeeds request, SwerveLimiter sequence) {
+    runConstrained(request, sequence, AccelerationFeedforward.SELECTED_SCALE);
+  }
+
   public void runConstrained(ChassisSpeeds request, SwerveLimiter limiter) {
     runConstrained(request, limiter, 0.0);
   }
 
   public void runConstrained(ChassisSpeeds request, SwerveLimiter limiter, double scale) {
     if (Constants.currentMode != Mode.SIM) throw new IllegalStateException("SIM only");
+    if (limiter != plannerLimiter) plannerLimiter = null;
     AccelerationFeedforward.checked(scale);
     Logger.recordOutput("SwerveChassisSpeeds/Requested", request);
     var next = limiter.generate(request, edu.wpi.first.wpilibj.RobotController.getBatteryVoltage(),
@@ -292,6 +321,7 @@ public class Drive extends SubsystemBase {
 
   /** Runs the drive in a straight line with the specified drive output. */
   public void runCharacterization(double output) {
+    plannerLimiter = null;
     for (int i = 0; i < 4; i++) {
       modules[i].runCharacterization(output);
     }
