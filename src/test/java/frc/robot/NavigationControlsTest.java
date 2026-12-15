@@ -15,10 +15,13 @@ class NavigationControlsTest {
   private static void tick(RobotContainer robot, XboxControllerSim controller) {
     controller.notifyNewData();
     DriverStation.refreshData();
+    System.out.printf("NAV controls enabled=%s buttons=%x RT=%.2f%n",
+        DriverStation.isTeleopEnabled(), DriverStation.getStickButtons(0), DriverStation.getStickAxis(0, 3));
     robot.tickMatch();
     CommandScheduler.getInstance().run();
     SimHooks.stepTiming(.02);
     robot.simulationPeriodic();
+    System.out.printf("NAV status=%s%n", SmartDashboard.getString("Navigation/Status", ""));
   }
 
   @Test

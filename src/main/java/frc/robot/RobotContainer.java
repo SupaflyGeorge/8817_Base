@@ -13,6 +13,7 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
@@ -309,11 +310,14 @@ public class RobotContainer {
       Command legacy) {
     // Decide once on the face-button edge. Releasing the modifier first must not reset odometry.
     var assist = Navigation.to(drive, goal, this::overrideNavigation);
-    button.onTrue(Commands.deferredProxy(() -> {
+    // Dispatch on the rising edge only. A proxy can remain scheduled one tick after
+    // heading lock ends and swallow a rapid second press of the same button.
+    button.onTrue(Commands.runOnce(() -> {
       if (controller.getHID().getRightStickButton()) {
-        return overrideNavigation() ? Commands.none() : assist;
+        if (!overrideNavigation()) CommandScheduler.getInstance().schedule(assist);
+      } else if (legacyAllowed.getAsBoolean()) {
+        CommandScheduler.getInstance().schedule(legacy);
       }
-      return legacyAllowed.getAsBoolean() ? legacy : Commands.none();
     }).ignoringDisable(true));
   }
 
