@@ -23,7 +23,19 @@ final class FuelField {
 
   void load() {
     arena = SimulatedArena.getInstance();
-    arena.resetFieldForAuto();
+    // In 0.4.0-beta efficiency mode populates only the opposite end's depot.
+    // Use the native full layout for field resets, leaving arena preferences intact.
+    if (arena instanceof org.ironmaple.simulation.seasonspecific.rebuilt2026.Arena2026Rebuilt rebuilt) {
+      boolean previous = rebuilt.getEfficiencyMode();
+      try {
+        rebuilt.setEfficiencyMode(false);
+        rebuilt.resetFieldForAuto();
+      } finally {
+        rebuilt.setEfficiencyMode(previous);
+      }
+    } else {
+      arena.resetFieldForAuto();
+    }
   }
 
   void clear() {

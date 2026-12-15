@@ -150,6 +150,20 @@ public final class IntakeIOSim implements IntakeIO {
     field.load();
   }
 
+  /** SimMatch already reset the field on Start. Standalone auto needs the same field. */
+  public void startDepot() {
+    if (!clock.auto() || !field.active()) loadField();
+    held = 8;
+    for (int i = 0; i < held; ++i) {
+      capturedAt[i] = new Translation2d();
+      progress[i] = 1;
+    }
+  }
+
+  public boolean finishedFeeding() {
+    return held == 0 && flights.isEmpty();
+  }
+
   public void setRedAlliance(java.util.function.BooleanSupplier red) {
     field.red = red;
   }
