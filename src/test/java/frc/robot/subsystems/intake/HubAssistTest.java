@@ -19,7 +19,7 @@ class HubAssistTest {
   }
 
   @Test
-  void testsThreeWideRowsAtDifferentRangesAndCrossFieldVelocities() {
+  void blocksMovingFeedThenScoresThreeWideAcrossRanges() {
     int rows = 0;
     for (boolean red : new boolean[] {false, true}) {
       for (double range : new double[] {1.6, 2.5, 3.5, 5.5}) {
@@ -45,6 +45,14 @@ class HubAssistTest {
           assertEquals(0, inputs.shots);
           sim.trackHub(HubAssist.solve(pose[0], measured, red, true));
           for (int n = 0; n < 95; n++) sim.updateInputs(inputs);
+          if (lateral != 0) {
+            assertEquals(0, inputs.shots);
+            assertEquals(0, sim.drumFraction());
+            sim.setChassis(() -> new Pose3d(pose[0]), Translation2d::new);
+            pose[0] = new Pose2d(xy, red ? Rotation2d.kPi : Rotation2d.kZero);
+            sim.trackHub(HubAssist.solve(pose[0], new ChassisSpeeds(), red, true));
+            for (int n = 0; n < 95; n++) sim.updateInputs(inputs);
+          }
           assertEquals(3, inputs.scored, "range=" + range + " lateral=" + lateral);
           rows++;
         }

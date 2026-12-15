@@ -34,10 +34,12 @@ final class RobotVisual {
     return -hood / Math.toRadians(24);
   }
 
-  void step() {
+  void step() { step(1); }
+
+  void step(double drumFraction) {
     // Illustrative rates chosen for readability in the viewer.
-    speed += MathUtil.clamp(requestedSpeed - speed, -0.6, 0.6);
-    double displayRate = automaticHood >= 0 ? speed * 2.5 : 12;
+    speed += MathUtil.clamp(requestedSpeed * drumFraction - speed, -0.6, 0.6);
+    double displayRate = automaticHood >= 0 ? speed * 2.5 : 12 * drumFraction;
     if (spinning) drum = Math.IEEEremainder(drum + displayRate * IntakeIOSim.DT, 2 * Math.PI);
     double target = -Math.toRadians(24) * (automaticHood >= 0 ? automaticHood : raised ? 1 : 0);
     hood += MathUtil.clamp(target - hood, -0.025, 0.025);
