@@ -68,7 +68,7 @@ public final class IntakeIOSim implements IntakeIO {
 
   private final List<FuelFlight> flights = new ArrayList<>();
   private boolean scoring;
-  private boolean earlySpin;
+  private boolean earlySpin, spinOnly;
   private Rotation2d previousYaw;
   private final MechanismPower power = new MechanismPower();
 
@@ -90,7 +90,14 @@ public final class IntakeIOSim implements IntakeIO {
     this.velocity = velocity;
   }
 
+  public void preSpin(HubAssist solution) {
+    trackHub(solution);
+    spinOnly = true;
+    earlySpin = true;
+  }
+
   public void trackHub(HubAssist solution) {
+    spinOnly = false;
     assist = solution;
     scoring = solution.valid();
     if (scoring) visual.track(solution);
@@ -108,6 +115,7 @@ public final class IntakeIOSim implements IntakeIO {
   private double spinTime, feedDelay;
 
   public void setScoring(boolean spin, boolean raiseHood) {
+    spinOnly = earlySpin = false;
     assist = null;
     scoring = spin;
     visual.preview(spin, raiseHood);
@@ -148,6 +156,7 @@ public final class IntakeIOSim implements IntakeIO {
     flights.clear();
     returns.clear();
     exit = inactive = 0;
+    spinOnly = earlySpin = false;
     assist = null;
     scoring = false;
     spinTime = feedDelay = 0;
@@ -262,7 +271,7 @@ public final class IntakeIOSim implements IntakeIO {
     });
     spinTime = powered ? spinTime + DT : 0;
     feedDelay -= DT;
-    boolean feeding = powered && power.ready() && (assist == null || ready()) && spinTime >= 0.30 - 1e-9 && !jammed && volts >= 0 && held > 0
+    boolean feeding = !spinOnly && powered && power.ready() && (assist == null || ready()) && spinTime >= 0.30 - 1e-9 && !jammed && volts >= 0 && held > 0
         && progress[0] >= 1;
     if (!feeding) {
       // Don't accumulate credit during idle, empty or jammed ticks.
