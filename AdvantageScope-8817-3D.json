@@ -416,6 +416,72 @@
               "controllerUUID": "match8817timefeedback2026shifts1",
               "renderer": null,
               "controlsHeight": 200
+            },
+            {
+              "type": 1,
+              "title": "Power",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Power/TotalAmps",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2878ee",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Power/MechanismAmps",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00ba89",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Power/DrumPercent",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e34838",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Power/BusVolts",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#fab824",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "power8817mechanismenergy2026sim1",
+              "renderer": null,
+              "controlsHeight": 200
             }
           ]
         }

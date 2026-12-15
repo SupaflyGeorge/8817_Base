@@ -15,6 +15,7 @@ public final class Intake extends SubsystemBase {
 
   public Intake(IntakeIO io) {
     this.io = io;
+    if (io instanceof IntakeIOSim sim) sim.connectPower();
     display = io instanceof IntakeIOSim ? new IntakeDisplay() : null;
   }
 
@@ -42,6 +43,11 @@ public final class Intake extends SubsystemBase {
     Logger.processInputs("Intake", inputs);
     Logger.recordOutput("Intake/Mode", mode.name());
     if (io instanceof IntakeIOSim sim) {
+      Logger.recordOutput("Power/BusVolts", sim.busVolts());
+      Logger.recordOutput("Power/TotalAmps", sim.supplyAmps());
+      Logger.recordOutput("Power/MechanismAmps", sim.mechanismAmps());
+      Logger.recordOutput("Power/DrumPercent", 100 * sim.drumFraction());
+      SmartDashboard.putNumber("Power/BusVolts", sim.busVolts());
       boolean aligned = sim.aligned();
       SmartDashboard.putBoolean("Hub/Ready", sim.ready());
       SmartDashboard.putNumber("Hub/HoodDegrees", sim.hoodDegrees());

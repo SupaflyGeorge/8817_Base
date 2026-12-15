@@ -29,8 +29,8 @@ public record HubAssist(double distance, double errorRad, double hoodFraction,
     boolean valid = fresh && range >= 1.35 && range <= 6.5
         && delta.getNorm() >= 1.25 && BumpSurface.pose(estimate).getZ() < 0.001
         && velocity.getNorm() <= 2.5;
-    boolean ready = valid && Math.abs(error) < Math.toRadians(1.8)
-        && Math.abs(measured.omegaRadiansPerSecond) < 0.35;
+    boolean ready = valid && velocity.getNorm() <= .08 && Math.abs(error) < Math.toRadians(1.8)
+        && Math.abs(measured.omegaRadiansPerSecond) <= .12;
     return new HubAssist(delta.getNorm(), error, hood, speed, valid, ready);
   }
 

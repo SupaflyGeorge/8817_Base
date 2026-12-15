@@ -68,6 +68,18 @@ public final class IntakeIOSim implements IntakeIO {
 
   private final List<FuelFlight> flights = new ArrayList<>();
   private boolean scoring;
+  private boolean earlySpin;
+  private Rotation2d previousYaw;
+  private final MechanismPower power = new MechanismPower();
+
+  public void connectPower() { power.connect(); }
+  public double busVolts() { return power.voltage(); }
+  public double supplyAmps() { return power.totalAmps(); }
+  public double mechanismAmps() { return power.amps(); }
+  public double drumFraction() { return power.fraction(); }
+  public int shots() { return shots; }
+
+  public void setEarlySpin(boolean enabled) { earlySpin = enabled; }
   private HubAssist assist;
   private Supplier<Pose3d> body;
   private Supplier<Translation2d> velocity = Translation2d::new;
@@ -86,7 +98,7 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   public boolean ready() {
-    return assist != null && assist.ready() && spinTime >= 0.30
+    return power.ready() && assist != null && assist.ready() && spinTime >= 0.30
         && Math.abs(visual.speed() - assist.speedMps()) < 0.10
         && Math.abs(visual.hoodFraction() - assist.hoodFraction()) < 0.025;
   }
@@ -140,6 +152,8 @@ public final class IntakeIOSim implements IntakeIO {
     scoring = false;
     spinTime = feedDelay = 0;
     visual.reset();
+    previousYaw = null;
+    power.reset();
     rollerRad = 0;
     angle = speed = volts = reverseTime = cooldown = 0;
   }
@@ -199,7 +213,12 @@ public final class IntakeIOSim implements IntakeIO {
     }
     double target = jammed ? 0 : applied * 12;
     speed += (target - speed) * (1 - Math.exp(-DT / 0.06));
-    visual.step();
+    inputs.rollerCurrentAmps = Math.min(40, Math.abs(applied - speed / 12) * 4 + Math.abs(speed) * 0.03);
+    double omega = previousYaw == null ? 0 : robot.getRotation().minus(previousYaw).getRadians() / DT;
+    previousYaw = robot.getRotation();
+    boolean powered = power.step(scoring, earlySpin, velocity.get().getNorm(), omega,
+        inputs.rollerCurrentAmps * Math.min(1, Math.abs(applied) / power.voltage()), Math.abs(delta) > 0);
+    visual.step(power.fraction());
     rollerRad = Math.IEEEremainder(rollerRad + speed * DT, 2 * Math.PI);
     for (int n = 0; n < held; n++) progress[n] = Math.min(1, progress[n] + DT / 0.30);
     if (!jammed && cooldown <= 0) {
@@ -241,9 +260,9 @@ public final class IntakeIOSim implements IntakeIO {
       bounces.add(new FuelField.Bounce(after.toPose2d().getTranslation(), flight.origin.getRotation()));
       return true;
     });
-    spinTime = scoring ? spinTime + DT : 0;
+    spinTime = powered ? spinTime + DT : 0;
     feedDelay -= DT;
-    boolean feeding = (assist == null || ready()) && spinTime >= 0.30 - 1e-9 && !jammed && volts >= 0 && held > 0
+    boolean feeding = powered && power.ready() && (assist == null || ready()) && spinTime >= 0.30 - 1e-9 && !jammed && volts >= 0 && held > 0
         && progress[0] >= 1;
     if (!feeding) {
       // Don't accumulate credit during idle, empty or jammed ticks.
@@ -260,6 +279,7 @@ public final class IntakeIOSim implements IntakeIO {
         double offset = (lane - (batch - 1) / 2.0) * 0.15;
         flights.add(flight(release, red, offset));
       }
+      power.released(batch);
       shots += batch;
       lastBatch = batch;
       feedDelay += batch / FEED_PER_SECOND;
@@ -268,7 +288,6 @@ public final class IntakeIOSim implements IntakeIO {
     inputs.pivotVelocityRadPerSec = delta / DT;
     inputs.rollerVelocityRadPerSec = speed;
     inputs.rollerAppliedVolts = applied;
-    inputs.rollerCurrentAmps = Math.min(40, Math.abs(applied - speed / 12) * 4 + Math.abs(speed) * 0.03);
     inputs.shots = shots;
     inputs.scored = scored;
     inputs.missed = missed;
