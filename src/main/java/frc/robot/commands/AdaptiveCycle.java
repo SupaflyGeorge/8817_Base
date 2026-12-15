@@ -25,7 +25,8 @@ final class AdaptiveCycle {
   private final Vision vision;
   private final RefinedAuto first, secondRoute;
   private final boolean trench;
-  private final double hold;
+  // RefinedAuto.score continues settling with a stationary feed gate after this hold.
+  private static final double SHORT_HOLD = .20;
   private final Pose2d scoringPose;
   private final double neutralSeconds;
   private double minVolts, minAt;
@@ -40,7 +41,6 @@ final class AdaptiveCycle {
   AdaptiveCycle(Drive drive, MapleDriveSim sim, Intake intake, IntakeIOSim io, Vision vision,
       boolean trench) {
     this.trench = trench;
-    hold = trench ? .20 : RefinedAuto.HOLD;
     this.drive = drive;
     this.sim = sim;
     this.intake = intake;
@@ -50,9 +50,9 @@ final class AdaptiveCycle {
         ? List.of("8817/TrenchFirst", "8817/TrenchSecond")
         : List.of("8817/CycleDepot", "8817/CycleNeutral"), true);
     scoringPose = paths.get(1).poses()[0];
-    neutralSeconds = paths.get(1).timing().duration() + hold;
-    first = leg(sim, paths.get(0));
-    secondRoute = leg(sim, paths.get(1)).continueFromHere();
+    neutralSeconds = paths.get(1).timing().duration() + SHORT_HOLD;
+    first = leg(sim, paths.get(0)).withEndHold(trench ? SHORT_HOLD : RefinedAuto.HOLD);
+    secondRoute = leg(sim, paths.get(1)).withEndHold(SHORT_HOLD).continueFromHere();
   }
 
   private RefinedAuto leg(MapleDriveSim sim, RefinedAuto.Leg leg) {
@@ -61,7 +61,7 @@ final class AdaptiveCycle {
       if (marker.equals("IntakeOff")) intake.set(Intake.Mode.STOW);
     }, RefinedAuto.STOP_PREVIEW_SECONDS);
     route.addRequirements(intake);
-    return route.withEndHold(hold);
+    return route;
   }
 
   private double error() {
