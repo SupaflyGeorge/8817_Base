@@ -80,6 +80,11 @@ public final class RefinedAuto extends Command {
     } catch (RuntimeException ex) {
       DriverStation.reportError("Refined autos unavailable - " + ex.getMessage(), false);
     }
+    try {
+      chooser.addOption("SIM - Depot Single Swipe", depot(drive, sim, intake, practice, vision));
+    } catch (RuntimeException ex) {
+      DriverStation.reportError("Depot Single Swipe unavailable - " + ex.getMessage(), false);
+    }
     var folder = new java.io.File(edu.wpi.first.wpilibj.Filesystem.getDeployDirectory(), "choreo");
     addAuthored(chooser, drive, sim, intake, folder, "");
     addAuthored(chooser, drive, sim, intake, new java.io.File(folder, "8817"), "8817/");
@@ -106,6 +111,27 @@ public final class RefinedAuto extends Command {
         DriverStation.reportError("Skipping " + name + " - " + ex.getMessage(), false);
       }
     }
+  }
+
+  static Command depot(Drive drive, MapleDriveSim sim, Intake intake,
+      IntakeIOSim practice, Vision vision) {
+    var legs = prepare(List.of("8817/DepotCollect", "8817/DepotReturn"), true);
+    var route = new RefinedAuto(drive, sim, legs, marker -> {
+      if (marker.equals("IntakeOn")) intake.set(Intake.Mode.COLLECT);
+      if (marker.equals("IntakeOff")) intake.set(Intake.Mode.STOW);
+    }, STOP_PREVIEW_SECONDS);
+    route.addRequirements(intake);
+    return route.beforeStarting(() -> {
+      intake.set(Intake.Mode.STOW);
+      practice.startDepot();
+    }).andThen(() -> intake.set(Intake.Mode.STOW))
+        .andThen(score(drive, intake, practice, vision).until(practice::finishedFeeding))
+        .withTimeout(20)
+        .finallyDo(interrupted -> {
+          intake.set(Intake.Mode.STOW);
+          practice.setScoring(false, false);
+          drive.stop();
+        });
   }
 
   static Command score(Drive drive, Intake intake, IntakeIOSim practice, Vision vision) {
