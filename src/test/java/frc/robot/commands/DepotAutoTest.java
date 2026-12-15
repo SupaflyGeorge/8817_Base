@@ -52,7 +52,12 @@ class DepotAutoTest {
           DriverStation.refreshData();
           match.tick(0, false, 0);
           scheduler.run();
-          if (n == 0) assertEquals(8, practice.hopperPieces().length);
+          if (n == 0) {
+            assertEquals(8, practice.hopperPieces().length);
+            var fuel = java.util.Arrays.stream(practice.fieldPieces());
+            long depot = fuel.filter(p -> red ? p.getX() > 15.9 : p.getX() < 0.6).count();
+            assertEquals(24, depot);
+          }
           peak = Math.max(peak, intake.count());
           elapsed = n * .02;
           double t = elapsed - .02;
