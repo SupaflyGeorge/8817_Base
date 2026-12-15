@@ -87,6 +87,32 @@ class NavigationTest {
       assertFalse(command.isScheduled());
       assertEquals("Blocked", SmartDashboard.getString("Navigation/Status", ""));
       assertEquals(8, passes);
+      SmartDashboard.putNumberArray(Navigation.OBSTACLES, new double[0]);
+      DriverStationSim.setAllianceStationId(AllianceStationID.Blue1);
+      DriverStationSim.notifyNewData();
+      DriverStation.refreshData();
+      var approach = new Pose2d(2.30, 1.10, Rotation2d.kZero);
+      sim.placeForAuto(approach);
+      for (int i = 0; i < 3; i++) tick(sim);
+      drive.setPose(approach);
+      var detour = Navigation.to(drive, Navigation.Goal.SCORE);
+      scheduler.schedule(detour);
+      double closest = Double.POSITIVE_INFINITY;
+      int steps = 0;
+      while (detour.isScheduled() && steps++ < 620) {
+        if (steps == 20) {
+          SmartDashboard.putNumberArray(Navigation.OBSTACLES,
+              new double[] {2.15, 2.75, 2.45, 3.05});
+        }
+        tick(sim);
+        var at = sim.pose();
+        closest = Math.min(closest, Math.hypot(Math.max(0, Math.abs(at.getX() - 2.30) - .15),
+            Math.max(0, Math.abs(at.getY() - 2.90) - .15)));
+      }
+      System.out.printf("NAV detour=%s closest=%.3f time=%.2f%n",
+          SmartDashboard.getString("Navigation/Status", ""), closest, steps * .02);
+      assertEquals("Arrived", SmartDashboard.getString("Navigation/Status", ""));
+      assertTrue(closest > .631, "bumper clearance " + closest);
     } finally {
       scheduler.cancelAll();
       SmartDashboard.putNumberArray(Navigation.OBSTACLES, new double[0]);
