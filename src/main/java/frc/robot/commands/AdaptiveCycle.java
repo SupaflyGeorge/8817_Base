@@ -19,19 +19,21 @@ import org.littletonrobotics.junction.Logger;
 final class AdaptiveCycle {
   private final Timer timer = new Timer();
   private final Drive drive;
+  private final MapleDriveSim sim;
   private final Intake intake;
   private final IntakeIOSim io;
   private final Vision vision;
   private final RefinedAuto depot, neutral;
   private final Pose2d scoringPose;
   private final double neutralSeconds;
-  private double minVolts;
+  private double minVolts, minAt;
   private int depotCount, secondCount;
   private String phase;
   private boolean red, recovered;
 
   AdaptiveCycle(Drive drive, MapleDriveSim sim, Intake intake, IntakeIOSim io, Vision vision) {
     this.drive = drive;
+    this.sim = sim;
     this.intake = intake;
     this.io = io;
     this.vision = vision;
@@ -61,7 +63,10 @@ final class AdaptiveCycle {
   }
 
   private void publish() {
-    minVolts = Math.min(minVolts, io.busVolts());
+    if (io.busVolts() < minVolts) {
+      minVolts = io.busVolts();
+      minAt = timer.get();
+    }
     Logger.recordOutput("Cycle/Phase", phase);
     Logger.recordOutput("Cycle/Remaining", Math.max(0, 20 - timer.get()));
     Logger.recordOutput("Cycle/Depot", depotCount);
@@ -109,6 +114,8 @@ final class AdaptiveCycle {
     return approach(depot).beforeStarting(() -> {
       red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue) == DriverStation.Alliance.Red;
       timer.restart();
+      sim.setCycleLimit(true);
+      minAt = 0;
       minVolts = io.busVolts();
       recovered = false;
       phase = "Depot";
@@ -120,14 +127,15 @@ final class AdaptiveCycle {
         .withTimeout(20)
         .finallyDo(interrupted -> {
           timer.stop();
+          sim.setCycleLimit(false);
           io.setScoring(false, false);
           intake.set(Intake.Mode.STOW);
           drive.stop();
           phase = timer.hasElapsed(19.99) ? "Deadline" : interrupted ? "Cancelled"
               : !io.finishedFeeding() ? "Incomplete" : secondCount == 0 ? "Depot only" : "Complete";
           publish();
-          System.out.printf("CYCLE red=%s phase=%s depot=%d neutral=%d score=%d shots=%d time=%.2f minV=%.2f recovery=%s%n",
-              red, phase, depotCount, secondCount, io.points(), io.shots(), timer.get(), minVolts, recovered);
+          System.out.printf("CYCLE red=%s phase=%s depot=%d neutral=%d score=%d shots=%d time=%.2f minV=%.2f at=%.2f recovery=%s%n",
+              red, phase, depotCount, secondCount, io.points(), io.shots(), timer.get(), minVolts, minAt, recovered);
         });
   }
 }

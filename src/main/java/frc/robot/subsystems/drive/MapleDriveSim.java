@@ -79,6 +79,11 @@ public final class MapleDriveSim implements GyroIO {
     baseline.resetPosition(model.getGyroSimulation().getGyroReading(), positions(), pose());
   }
 
+  /** Applies only to the SIM adaptive routine. Restore the normal limit on every exit. */
+  public void setCycleLimit(boolean active) {
+    for (var module : modules) module.setCycleLimit(active);
+  }
+
   public void setSupplyCap(double volts) {
     for (var module : modules) module.setSupplyCap(volts);
   }
