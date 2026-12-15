@@ -105,6 +105,11 @@ final class AdaptiveCycle {
     }));
   }
 
+  private boolean canDepart() {
+    return intake.count() == 0 && error() < .25
+        && timeForNeutral(20 - timer.get(), neutralSeconds);
+  }
+
   private Command unload(boolean second) {
     return Commands.runOnce(() -> {
       intake.set(Intake.Mode.STOW);
@@ -118,7 +123,9 @@ final class AdaptiveCycle {
           phase = "Recover";
         }).onlyIf(() -> error() > .35 && timer.get() < 16))
         .andThen(RefinedAuto.score(drive, intake, io, vision)
-            .until(io::finishedFeeding)
+            // After the last release, airborne fuel follows its own trajectory.
+            // Only leave early for a viable second swipe. Wait for the final score otherwise.
+            .until(() -> io.finishedFeeding() || (trench && !second && canDepart()))
             .beforeStarting(() -> phase = second ? "Score neutral" : trench ? "Score first swipe" : "Score depot")
             .onlyIf(() -> intake.count() > 0 && error() <= .55));
   }
@@ -126,8 +133,7 @@ final class AdaptiveCycle {
   Command command() {
     var second = approach(secondRoute).beforeStarting(() -> phase = trench ? "Trench second" : "Neutral")
         .andThen(unload(true))
-        .onlyIf(() -> io.finishedFeeding() && error() < .25
-            && timeForNeutral(20 - timer.get(), neutralSeconds));
+        .onlyIf(() -> canDepart() && (trench || io.finishedFeeding()));
     return approach(first).beforeStarting(() -> {
       red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue) == DriverStation.Alliance.Red;
       timer.restart();
