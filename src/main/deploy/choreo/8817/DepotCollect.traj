@@ -5,7 +5,7 @@
     {
       "name": "IntakeOn",
       "from": {
-        "target": "first",
+        "target": 0,
         "targetTimestamp": 0.0,
         "offset": {
           "exp": "0 s",

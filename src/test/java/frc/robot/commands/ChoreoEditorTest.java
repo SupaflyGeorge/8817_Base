@@ -16,9 +16,22 @@ class ChoreoEditorTest {
     var folder = Filesystem.getDeployDirectory().toPath().resolve("choreo/8817");
     var project = JsonParser.parseString(Files.readString(folder.resolve("8817.chor"))).getAsJsonObject();
     assertEquals("Swerve", project.get("type").getAsString());
-    try (var paths = Files.newDirectoryStream(folder, "Auto*.traj")) {
+    try (var paths = Files.newDirectoryStream(folder, "*.traj")) {
       for (var file : paths) {
         var doc = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        // Desktop Choreo deserializes event targets as Option<usize>. Unlike constraints,
+        // these cannot use "first"/"last". ChoreoLib only reads the timestamp and offset.
+        var events = doc.getAsJsonArray("events");
+        if (events != null) {
+          int count = doc.getAsJsonObject("params").getAsJsonArray("waypoints").size();
+          for (var event : events) {
+            var target = event.getAsJsonObject().getAsJsonObject("from").get("target");
+            if (target == null || target.isJsonNull()) continue;
+            assertTrue(target.isJsonPrimitive() && target.getAsJsonPrimitive().isNumber()
+                && target.getAsString().matches("[0-9]+") && target.getAsLong() < count,
+                file + " invalid event waypoint " + target);
+          }
+        }
         var samples = doc.getAsJsonObject("trajectory").getAsJsonArray("samples");
         if (samples.size() == 0) continue;
         // Choreo's animation slider reads snapshot.waypoints for every nonempty preview.
@@ -35,6 +48,10 @@ class ChoreoEditorTest {
           }
         }
         String name = file.getFileName().toString().replaceFirst("[.]traj$", "");
+        // Only chooser paths must be rest-to-rest. Other editor paths can be rolling legs.
+        if (!name.startsWith("Auto") && !name.equals("DepotCollect") && !name.equals("DepotReturn")) {
+          continue;
+        }
         var leg = RefinedAuto.prepare(List.of("8817/" + name), true).get(0);
         double duration = samples.get(samples.size() - 1).getAsJsonObject().get("t").getAsDouble();
         assertEquals(duration, leg.timing().duration(), 1e-8);
