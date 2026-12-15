@@ -36,10 +36,10 @@ class RobotVisualTest {
     var model = new RobotVisual();
     assertEquals(0, model.poses(0.05, 0)[3].getX(), 1e-8);
     var parts = model.poses(Math.PI / 2, 0.5);
-    assertEquals(IntakeIOSim.FRONT + IntakeIOSim.REACH, parts[1].getX(), 1e-8);
-    assertEquals(0.09, parts[1].getZ(), 1e-8);
+    assertEquals(0.550198434, parts[1].getX(), 1e-8);
+    assertEquals(0.063964154, parts[1].getZ(), 1e-8);
     assertEquals(0.18, parts[3].getX(), 1e-8);
-    assertEquals(0.438, parts[4].getX(), 1e-8);
+    assertEquals(-0.008636, parts[4].getX(), 1e-8);
     assertEquals(-0.5, parts[4].getRotation().getY(), 1e-8);
     model.preview(true, true);
     for (int i = 0; i < 20; i++) model.step();

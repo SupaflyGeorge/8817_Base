@@ -56,7 +56,8 @@ public final class IntakeIOSim implements IntakeIO {
   private final List<FuelField.Bounce> bounces = new ArrayList<>();
   static final double DT = 0.020;
   static final double FRONT = RobotPhysics.LENGTH_X_METERS / 2;
-  static final double REACH = 0.32;
+  // A fuel center can reach one radius beyond the deployed two-inch roller.
+  static final double MOUTH_END = RobotVisual.outerRoller(Math.PI / 2, 0).getX() + 0.0254 + 0.075;
   private final Supplier<Pose2d> pose;
   private final List<Translation2d> pieces = new ArrayList<>();
   // Animate only the display. The existing inventory and capture timing remain authoritative.
@@ -197,7 +198,7 @@ public final class IntakeIOSim implements IntakeIO {
         }
       } else if (applied < 0 && speed < -40 && held > 0) {
         held--;
-        var offset = new Translation2d(FRONT + REACH + 0.20, (held % 3 - 1) * 0.20);
+        var offset = new Translation2d(MOUTH_END + 0.20, (held % 3 - 1) * 0.20);
         field.drop(robot.getTranslation().plus(offset.rotateBy(robot.getRotation())), pieces);
         cooldown = 0.16;
       }
@@ -361,7 +362,7 @@ public final class IntakeIOSim implements IntakeIO {
   }
 
   public Pose3d rollerPose() {
-    return body.get().transformBy(new Transform3d(
-        FRONT + REACH * Math.sin(angle), 0, 0.09 + REACH * Math.cos(angle), new Rotation3d(0, rollerRad, 0)));
+    var local = RobotVisual.outerRoller(angle, rollerRad);
+    return body.get().transformBy(new Transform3d(local.getTranslation(), local.getRotation()));
   }
 }

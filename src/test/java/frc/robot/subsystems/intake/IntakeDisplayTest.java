@@ -47,18 +47,24 @@ class IntakeDisplayTest {
     assertEquals(3, sim.fieldPieces().length);
   }
 
+  private static void assertTip(IntakeDisplay display, double x, double z) {
+    double angle = Math.toRadians(display.arm.getAngle());
+    assertEquals(x, 0.2794 + display.arm.getLength() * Math.cos(angle), 1e-8);
+    assertEquals(z, 0.21209 + display.arm.getLength() * Math.sin(angle), 1e-8);
+  }
+
   @Test
   void drawsPivotRollerAndJamFromInputs() {
     assertTrue(HAL.initialize(500, 0));
     var display = new IntakeDisplay();
     var inputs = new IntakeIO.IntakeIOInputs();
     display.update(inputs, 0);
-    assertEquals(90, display.arm.getAngle(), 1e-8);
+    assertTip(display, 0.09226153, 0.45755334);
     inputs.pivotPositionRad = Math.PI / 2;
     inputs.jammed = true;
     display.update(inputs, Math.PI / 2);
-    assertEquals(0, display.arm.getAngle(), 1e-8);
-    assertEquals(-90, display.spoke.getAngle(), 1e-8);
+    assertTip(display, 0.550198434, 0.063964154);
+    assertEquals(-156 - 90, display.arm.getAngle() + display.spoke.getAngle(), 1e-8);
     assertEquals(255, display.arm.getColor().red);
     display.view.close();
   }

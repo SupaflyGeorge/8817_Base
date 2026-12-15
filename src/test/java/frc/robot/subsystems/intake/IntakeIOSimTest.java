@@ -17,6 +17,18 @@ class IntakeIOSimTest {
   }
 
   @Test
+  void collectsOnlyBetweenBumperAndCadRollerContactLimit() {
+    sim.reset(List.of(new Translation2d(0.40, 0), new Translation2d(0.66, 0),
+        new Translation2d(0.64, 0)));
+    sim.setDeployed(true);
+    sim.setRollerVolts(9);
+    tick(50);
+    assertEquals(1, inputs.hopperCount);
+    assertEquals(0.550198434, sim.rollerPose().getX(), 1e-8);
+    assertEquals(0.063964154, sim.rollerPose().getZ(), 1e-8);
+  }
+
+  @Test
   void gatesCaptureOnDeploymentDirectionSpeedAndLocation() {
     sim.reset(List.of(new Translation2d(-0.5, 0), new Translation2d(0.5, 0.5),
         new Translation2d(0.5, 0)));
