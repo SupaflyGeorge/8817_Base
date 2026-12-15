@@ -113,7 +113,7 @@ class RefinedAutoTest {
       auto.end(true);
       if (pickup) {
         for (int i = 0; i < 20; i++) intake.periodic();
-        assertEquals(0.41, practice.rollerPose().getZ(), 1e-6);
+        assertEquals(0.45755334, practice.rollerPose().getZ(), 1e-6);
       } else assertEquals(1, events.size());
       for (var state : drive.copyTargets()) assertEquals(0, state.speedMetersPerSecond, 1e-8);
     } finally {

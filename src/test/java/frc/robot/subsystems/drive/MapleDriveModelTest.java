@@ -14,8 +14,9 @@ class MapleDriveModelTest {
     assertTrue(HAL.initialize(500, 0));
     var config = MapleDriveModel.config();
     assertEquals(57.833027175, config.robotMass.in(Kilograms), 1e-6);
-    assertEquals(28.75, config.bumperLengthX.in(Inches), 1e-6);
-    assertEquals(33.75, config.bumperWidthY.in(Inches), 1e-6);
+    assertEquals(32.5, config.bumperLengthX.in(Inches), 1e-6);
+    assertEquals(37.5, config.bumperWidthY.in(Inches), 1e-6);
+    assertEquals(7.65664218, RobotPhysics.YAW_INERTIA_KG_M2, 1e-7);
     assertEquals(4, config.moduleTranslations.length);
     for (var corner : config.moduleTranslations) {
       assertEquals(0.250825, Math.abs(corner.getX()), 1e-6);

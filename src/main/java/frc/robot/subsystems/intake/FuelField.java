@@ -33,7 +33,7 @@ final class FuelField {
 
   private static Translation2d inMouth(Pose2d robot, Translation2d piece) {
     var p = piece.minus(robot.getTranslation()).rotateBy(robot.getRotation().unaryMinus());
-    return p.getX() >= IntakeIOSim.FRONT && p.getX() <= IntakeIOSim.FRONT + IntakeIOSim.REACH
+    return p.getX() >= IntakeIOSim.FRONT && p.getX() <= IntakeIOSim.MOUTH_END
         && Math.abs(p.getY()) <= 0.31 ? p : null;
   }
 

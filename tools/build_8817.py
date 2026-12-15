@@ -1,4 +1,4 @@
-"""Build the 8817 AdvantageScope visual assets with Blender 4.3 in background mode.
+"""Build the archived photo-based 8817 AdvantageScope visual assets with Blender 4.3 in background mode.
 Run from repository root: blender -b -t 6 -P tools/build_8817.py
 Coordinates in meters, WPILib +X forward, +Z up. Approximate geometry from team photos.
 """
@@ -7,7 +7,7 @@ from pathlib import Path
 from mathutils import Vector, Matrix
 from math import pi, sin, cos
 
-out = Path("ascope/Robot_8817")
+out = Path("build/legacy/Robot_8817")
 out.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
