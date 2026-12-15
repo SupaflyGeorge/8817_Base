@@ -16,6 +16,11 @@ import org.ironmaple.simulation.drivesims.SwerveDriveSimulation;
 
 /** Owns one shared chassis and the single arena step per simulation loop. */
 public final class MapleDriveSim implements GyroIO {
+  private double minimumBusVolts = Double.POSITIVE_INFINITY;
+  private boolean cycleActive;
+
+  public double cycleMinimumVolts() { return minimumBusVolts; }
+
   private final RampDynamics ramp = new RampDynamics();
   private final SwerveDriveSimulation model;
   private final SimulatedArena arena;
@@ -48,6 +53,11 @@ public final class MapleDriveSim implements GyroIO {
       @Override
       public void simulationSubTick() {
         super.simulationSubTick();
+        if (cycleActive) {
+          minimumBusVolts = Math.min(minimumBusVolts,
+              org.ironmaple.simulation.motorsims.SimulatedBattery.getBatteryVoltage()
+                  .in(edu.wpi.first.units.Units.Volts));
+        }
         ramp.step(this, massKg);
       }
     };
@@ -77,6 +87,13 @@ public final class MapleDriveSim implements GyroIO {
 
   public void resetBaseline() {
     baseline.resetPosition(model.getGyroSimulation().getGyroReading(), positions(), pose());
+  }
+
+  /** Applies only to the SIM adaptive routine. Restore the normal limit on every exit. */
+  public void setCycleLimit(boolean active) {
+    cycleActive = active;
+    if (active) minimumBusVolts = Double.POSITIVE_INFINITY;
+    for (var module : modules) module.setCycleLimit(active);
   }
 
   public void setSupplyCap(double volts) {

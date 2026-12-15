@@ -29,7 +29,7 @@ import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 public final class RefinedAuto extends Command {
   private static final String ROOT = "RefinedAuto/";
   static final double STOP_PREVIEW_SECONDS = 0.150;
-  private static final double HOLD = 0.40;
+  static final double HOLD = 0.40;
   record Cue(double time, String name) {}
   record Leg(String name, BenchmarkTiming timing, Pose2d[] poses, List<Cue> cues) {}
 
@@ -83,6 +83,11 @@ public final class RefinedAuto extends Command {
       chooser.addOption("SIM - Depot Single Swipe", depot(drive, sim, intake, practice, vision).command());
     } catch (RuntimeException ex) {
       DriverStation.reportError("Depot Single Swipe unavailable - " + ex.getMessage(), false);
+    }
+    try {
+      chooser.addOption("SIM - Depot + Neutral", new AdaptiveCycle(drive, sim, intake, practice, vision).command());
+    } catch (RuntimeException ex) {
+      DriverStation.reportError("Depot + Neutral unavailable - " + ex.getMessage(), false);
     }
     var folder = new java.io.File(edu.wpi.first.wpilibj.Filesystem.getDeployDirectory(), "choreo");
     addAuthored(chooser, drive, sim, intake, folder, "");
@@ -206,6 +211,18 @@ public final class RefinedAuto extends Command {
     }).finallyDo(interrupted -> intake.set(Intake.Mode.STOW));
   }
 
+  private boolean placeAtStart = true;
+
+  RefinedAuto continueFromHere() {
+    placeAtStart = false;
+    return this;
+  }
+
+  double remainingMotion() {
+    return warmup > 0 || isFinished() ? Double.POSITIVE_INFINITY
+        : legs.get(index).timing().duration() - clock.get();
+  }
+
   private Pose2d start() {
     var pose = legs.get(0).poses()[0];
     return red ? flip(pose) : pose;
@@ -215,15 +232,19 @@ public final class RefinedAuto extends Command {
   public void initialize() {
     red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue) == DriverStation.Alliance.Red;
     index = count = nextCue = 0;
-    warmup = 2;
+    warmup = placeAtStart ? 2 : 0;
     trackingSquares = trackingSamples = 0;
     clock.stop();
     drive.stop();
-    sim.placeForAuto(start());
+    if (placeAtStart) sim.placeForAuto(start());
     Logger.recordOutput(ROOT + "Red", red);
     Logger.recordOutput(ROOT + "Status", "Placing");
     Logger.recordOutput(ROOT + "Marker", "");
     Logger.recordOutput(ROOT + "MarkerCount", 0);
+    if (!placeAtStart) {
+      limiter = drive.newSimLimiter(true);
+      begin();
+    }
   }
 
   private void begin() {

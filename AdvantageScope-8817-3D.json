@@ -482,6 +482,82 @@
               "controllerUUID": "power8817mechanismenergy2026sim1",
               "renderer": null,
               "controlsHeight": 200
+            },
+            {
+              "type": 1,
+              "title": "Auto Cycles",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Cycle/Depot",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2878ee",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Cycle/Neutral",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00ba89",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Cycle/Scored",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e34838",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Cycle/MinimumVolts",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#a476e8",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/RealOutputs/Cycle/Remaining",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#fab824",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "cycles8817depotandneutral2026sim",
+              "renderer": null,
+              "controlsHeight": 200
             }
           ]
         }

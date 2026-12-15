@@ -60,11 +60,15 @@ public final class Navigation {
   }
 
   public static Command to(Drive drive, Goal goal, BooleanSupplier override) {
+    return approach(drive, goal.blue, override).withName("Navigate " + goal);
+  }
+
+  static Command approach(Drive drive, Pose2d blue, BooleanSupplier override) {
     return Commands.defer(() -> {
       boolean red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
           == DriverStation.Alliance.Red;
-      return new Run(drive, goal.pose(red)).command(override);
-    }, Set.of(drive)).withName("Navigate " + goal);
+      return new Run(drive, red ? RefinedAuto.flip(blue) : blue).command(override);
+    }, Set.of(drive));
   }
 
   private static void status(String value) {
