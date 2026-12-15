@@ -59,12 +59,15 @@ final class AdaptiveCycle {
   }
 
   static boolean timeForNeutral(double remaining, double travel) {
-    return remaining >= travel + 2.8;
+    return remaining >= travel + 2.45;
   }
 
+  boolean recovered() { return recovered; }
+  int neutralCount() { return secondCount; }
+
   private void publish() {
-    if (io.busVolts() < minVolts) {
-      minVolts = io.busVolts();
+    if (sim.cycleMinimumVolts() < minVolts) {
+      minVolts = sim.cycleMinimumVolts();
       minAt = timer.get();
     }
     Logger.recordOutput("Cycle/Phase", phase);
@@ -97,6 +100,7 @@ final class AdaptiveCycle {
       else depotCount = Math.max(0, intake.count() - 8);
     }).andThen(Navigation.approach(drive, scoringPose, () -> false)
         .withTimeout(2.0).beforeStarting(() -> {
+          io.setScoring(false, false);
           recovered = true;
           phase = "Recover";
         }).onlyIf(() -> error() > .35 && timer.get() < 16))

@@ -39,17 +39,21 @@ class AdaptiveCycleTest {
       var intake = new Intake(practice);
       var pad = new XboxController(0);
       var buttons = new XboxControllerSim(pad);
-      var selected = new AdaptiveCycle(drive, sim, intake, practice, vision).command();
+      var cycle = new AdaptiveCycle(drive, sim, intake, practice, vision);
+      var selected = cycle.command();
       var match = new SimMatch(practice, intake, drive, pad, () -> selected);
       DriverStationSim.setDsAttached(true);
       DriverStationSim.setEnabled(true);
       DriverStationSim.setAutonomous(false);
       int passes = 0, staged = 0;
-      for (int trial = 0; trial < 4; trial++) {
+      int trials = Integer.parseInt(System.getenv().getOrDefault("CYCLE_TRIALS", "4"));
+      assertTrue(trials >= 2);
+      for (int trial = 0; trial <= trials; trial++) {
         boolean red = trial % 2 == 1;
         DriverStationSim.setAllianceStationId(red ? AllianceStationID.Red1 : AllianceStationID.Blue1);
         practice.setRedAlliance(() -> red);
-        int peak = 0;
+        boolean perturb = trial == trials;
+        int priorShots = 0;
         double elapsed = 0;
         for (int n = 0; n <= 1000; n++) {
           buttons.setStartButton(n == 0);
@@ -66,13 +70,27 @@ class AdaptiveCycleTest {
             System.out.printf("DEPOT red=%s staged=%d total=%d%n", red, depot, practice.fieldPieces().length);
             if (depot == 24) staged++;
           }
-          peak = Math.max(peak, intake.count());
+          if (practice.shots() > priorShots) {
+            assertTrue(sim.fieldVelocity().getNorm() <= .08);
+            priorShots = practice.shots();
+          }
+          // Case after the normal trials: simulate a measured 72 cm shove just before
+          // the first hold ends. No pose updates are injected in normal trials.
+          if (perturb && n == (int) Math.round((legs.get(0).timing().duration() + .38) / .02)) {
+            var displaced = new Pose2d(sim.pose().getX() - .72, sim.pose().getY(), sim.pose().getRotation());
+            sim.placeForAuto(displaced);
+            drive.setPose(displaced);
+          }
           elapsed = n * .02;
           if (!selected.isScheduled()) break;
           SimHooks.stepTiming(.02);
           sim.step();
         }
-        if (practice.points() > 8 && elapsed < 20 && practice.finishedFeeding()) passes++;
+        if (perturb) {
+          assertTrue(cycle.recovered());
+          assertTrue(practice.points() > 8);
+        } else if (cycle.neutralCount() > 0 && practice.points() > 8 && elapsed < 20
+            && practice.finishedFeeding() && sim.cycleMinimumVolts() >= 9) passes++;
         buttons.setBackButton(true);
         buttons.notifyNewData();
         DriverStation.refreshData();
@@ -81,8 +99,8 @@ class AdaptiveCycleTest {
         SimHooks.stepTiming(.02);
         sim.step();
       }
-      assertEquals(4, staged);
-      assertEquals(4, passes);
+      assertEquals(trials + 1, staged);
+      assertTrue(passes >= Math.ceil(.95 * trials), "successful cycles=" + passes);
 
       // Standalone Autonomous must reset without a Start event, and be safe to cancel.
       DriverStationSim.setAutonomous(true);

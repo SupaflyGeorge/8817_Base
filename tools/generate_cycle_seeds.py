@@ -63,7 +63,7 @@ def profile(name, points, cues, vmax):
     print(name,data['waypoints'])
     (root/(name+'.traj')).write_text(json.dumps(doc,indent=2)+'\n')
 
-profile('CycleDepot', [(3.30,5.96,180,41), (1.10,5.74,180,23), (.95,6.085,180,23),
-                       (.75,5.73,180,19), (.64,6.065,180,45), (3.10,5.50,136,0)], [('IntakeOn',0),('IntakeOff',4)], 3)
+profile('CycleDepot', [(3.30,5.96,180,41), (1.105,5.74,180,22), (.955,6.085,180,22),
+                       (.795,5.73,180,21), (.655,6.065,180,18), (.64,5.73,180,43), (3.10,5.50,136,0)], [('IntakeOn',0),('IntakeOff',5)], 3)
 profile('CycleNeutral', [(3.10,5.50,136,57), (6.69,5.50,0,57), (8.32,5.50,0,65),
                          (3.10,5.50,136,0)], [('IntakeOn',1),('IntakeOff',2)], 4)
