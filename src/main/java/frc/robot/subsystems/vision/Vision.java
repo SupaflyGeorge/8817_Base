@@ -62,6 +62,13 @@ public final class Vision extends SubsystemBase {
     return VecBuilder.fill(xy, xy, o.tagCount() > 1 ? 0.06 * scale : 1e6);
   }
 
+  public int cameraCount() { return inputs.length; }
+  public boolean connected(int i) { return inputs[i].connected; }
+  public int visibleTags(int i) { return inputs[i].tagIds.length; }
+  public double ageMs() {
+    return lastFused > drive.lastPoseResetSeconds() ? Logger.getTimestamp() / 1000.0 - lastFused * 1000 : -1;
+  }
+
   public boolean hasRecentPose() {
     double age = Logger.getTimestamp() / 1e6 - lastFused;
     return lastFused > drive.lastPoseResetSeconds() && age >= 0 && age <= 0.50;

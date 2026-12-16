@@ -22,6 +22,7 @@ public final class IntakeIOSim implements IntakeIO {
   private final List<HubReturn> returns = new ArrayList<>();
 
   public void setClock(MatchClock state) { clock = state; }
+  public boolean hubActive() { return field.red() ? clock.red() : clock.blue(); }
   public int points() { return scored; }
   public int inactiveFuel() { return inactive; }
 

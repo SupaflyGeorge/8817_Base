@@ -29,6 +29,10 @@ public final class Intake extends SubsystemBase {
     });
   }
 
+  public boolean jammed() { return inputs.jammed; }
+  public boolean full() { return inputs.full; }
+  public Mode mode() { return mode; }
+
   public int count() {
     return inputs.hopperCount;
   }
@@ -47,6 +51,16 @@ public final class Intake extends SubsystemBase {
       Logger.recordOutput("Power/TotalAmps", sim.supplyAmps());
       Logger.recordOutput("Power/MechanismAmps", sim.mechanismAmps());
       Logger.recordOutput("Power/DrumPercent", 100 * sim.drumFraction());
+      SmartDashboard.putNumber("Power/TotalAmps", sim.supplyAmps());
+      SmartDashboard.putNumber("Power/MechanismAmps", sim.mechanismAmps());
+      SmartDashboard.putNumber("Power/DrumPercent", Math.round(100 * sim.drumFraction()));
+      SmartDashboard.putNumber("Hub/RollerAmps", inputs.rollerCurrentAmps);
+      SmartDashboard.putNumber("Hub/RollerSpeed", inputs.rollerVelocityRadPerSec);
+      SmartDashboard.putNumber("Hub/Pivot", Math.toDegrees(inputs.pivotPositionRad));
+      SmartDashboard.putNumber("Hub/Accuracy", inputs.accuracyPercent);
+      SmartDashboard.putBoolean("Hub/Jammed", inputs.jammed);
+      SmartDashboard.putBoolean("Hub/Full", inputs.full);
+      SmartDashboard.putString("Hub/Intake", mode.name());
       SmartDashboard.putNumber("Power/BusVolts", sim.busVolts());
       boolean aligned = sim.aligned();
       SmartDashboard.putBoolean("Hub/Ready", sim.ready());

@@ -101,6 +101,11 @@ public class Module {
     io.setTurnOpenLoop(0.0);
   }
 
+  Drive.Health health() {
+    return new Drive.Health(inputs.driveConnected, inputs.turnConnected, inputs.turnEncoderConnected,
+        inputs.driveCurrentAmps, inputs.turnCurrentAmps, getAngle().getDegrees(), getVelocityMetersPerSec());
+  }
+
   /** Returns the current turn angle of the module. */
   public Rotation2d getAngle() {
     return inputs.turnPosition;
