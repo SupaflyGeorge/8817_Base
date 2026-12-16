@@ -9,13 +9,17 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 
-/** SIM practice director. DS stays in Teleop so disable and E-stop always take priority. */
+/** SIM practice director. Driver Station sequences and controller-only rehearsals share one clock. */
 public final class SimMatch {
   /** Local practice routines that finish the entire sequence before the driver handoff. */
   public static final class FullRun extends WrapperCommand {
     public FullRun(Command command) { super(command); }
   }
 
+  private enum Stage { LOCAL, AUTO, WAIT, TELEOP, SETTLE, FINAL }
+  private Stage stage = Stage.LOCAL;
+  private double edge;
+  private boolean sawFinalDisable;
   private boolean overtime;
   private final IntakeIOSim sim;
   private final Intake intake;
@@ -53,7 +57,7 @@ public final class SimMatch {
     sim.setScoring(false, false);
   }
 
-  private void begin(double now) {
+  private void resetMatch(double now) {
     stop();
     overtime = false;
     start = now;
@@ -62,6 +66,20 @@ public final class SimMatch {
     clock = MatchClock.at(0, false);
     sim.setClock(clock);
     sim.loadField();
+    redWon = false;
+    readyLast = false;
+    readyUntil = 0;
+  }
+
+  // Robot.autonomousInit schedules the selected command exactly once after field reset.
+  public void beginStationAuto(Command selected) {
+    resetMatch(Timer.getFPGATimestamp());
+    autoCommand = selected;
+    stage = Stage.AUTO;
+  }
+
+  private void begin(double now) {
+    resetMatch(now);
     autoCommand = selection.get();
     if (autoCommand != null) autoCommand.schedule();
   }
@@ -80,23 +98,92 @@ public final class SimMatch {
     decided = true;
   }
 
+  private void abort() {
+    stop();
+    stage = Stage.LOCAL;
+    overtime = false;
+    start = -1;
+    clock = MatchClock.at(-1, false);
+  }
+
+  // Practice has no dedicated mode bit. Observe the actual Auto -> Disabled -> Teleop
+  // sequence and anchor teleop to its own enable edge, even with a short DS delay.
+  private void stationTick(double now) {
+    if (!DriverStation.isDSAttached() || DriverStation.isEStopped() || DriverStation.isTest()) {
+      abort();
+      return;
+    }
+    boolean teleop = DriverStation.isTeleopEnabled();
+    if (stage == Stage.AUTO) {
+      double elapsed = now - start;
+      if (DriverStation.isAutonomousEnabled() && elapsed < 20) {
+        clock = MatchClock.at(elapsed, false);
+        return;
+      }
+      if (elapsed < 19.5) {
+        abort();
+        return;
+      }
+      stop();
+      stage = Stage.WAIT;
+      edge = now;
+    }
+    if (stage == Stage.WAIT) {
+      double gap = now - edge;
+      if (gap > 6) {
+        abort();
+        return;
+      }
+      if (!teleop) {
+        if (gap >= 3 && !decided) decide();
+        clock = gap < 3 ? MatchClock.at(20 + gap, false) : MatchClock.waiting();
+        return;
+      }
+      if (!decided) decide();
+      stage = Stage.TELEOP;
+      edge = now;
+    }
+    if (stage == Stage.TELEOP) {
+      double elapsed = now - edge;
+      if (teleop && elapsed < 140) {
+        clock = MatchClock.at(23 + elapsed, redWon);
+        return;
+      }
+      if (elapsed < 139.5) {
+        abort();
+        return;
+      }
+      stop();
+      sawFinalDisable = !teleop;
+      stage = Stage.SETTLE;
+      edge = now;
+    }
+    if (stage == Stage.SETTLE) {
+      sawFinalDisable |= !teleop;
+      clock = MatchClock.at(163 + (now - edge), redWon);
+      if (clock.phase().equals("Final")) stage = Stage.FINAL;
+    } else if (stage == Stage.FINAL) {
+      sawFinalDisable |= !teleop;
+      if (teleop && sawFinalDisable) abort(); // A later standalone Teleop enable returns to free drive.
+    }
+  }
+
   /** Run immediately before the scheduler so timing gates and scoring share the same tick. */
   public void tick(double z, boolean inAir, double force) {
     double now = Timer.getFPGATimestamp();
     boolean enabled = DriverStation.isTeleopEnabled();
     boolean startKey = pad.getStartButton();
     boolean backKey = pad.getBackButton();
-    if (!practice() && (!enabled || (backKey && !lastBack))) {
-      stop();
-      overtime = false;
-      start = -1;
-      clock = MatchClock.at(-1, false);
+    if (stage != Stage.LOCAL) {
+      stationTick(now);
+    } else if (!practice() && (!enabled || (backKey && !lastBack))) {
+      abort();
     } else if (enabled && startKey && !lastStart && (practice() || clock.phase().equals("Final"))) {
       begin(now);
     }
     lastStart = startKey;
     lastBack = backKey;
-    if (!practice()) {
+    if (stage == Stage.LOCAL && !practice()) {
       double time = now - start;
       // Only opted-in SIM routines extend practice. Disable, Back and E-stop still win.
       if (time >= 20 && clock.auto() && autoCommand instanceof FullRun && autoCommand.isScheduled()) {
@@ -129,6 +216,7 @@ public final class SimMatch {
     if (now < readyUntil && driver()) rumble = Math.max(.65, rumble);
     if (!enabled) rumble = 0;
     pad.setRumble(GenericHID.RumbleType.kBothRumble, rumble);
+    SmartDashboard.putString("Match/Control", stage == Stage.LOCAL ? "Local" : "Driver Station");
     SmartDashboard.putString("Match/Phase", clock.phase());
     SmartDashboard.putNumber("Match/Seconds", Math.ceil(clock.remaining()));
     SmartDashboard.putNumber("Match/NextChange", Math.ceil(clock.next()));

@@ -50,6 +50,10 @@ public class RobotContainer {
   public void updatePanel() { panel.update(); }
   private frc.robot.subsystems.intake.SimMatch match;
 
+  public void prepareStationAuto(Command selected) {
+    if (match != null) match.beginStationAuto(selected);
+  }
+
   public void tickMatch() {
     if (match != null) match.tick(sim.pose3d().getZ(), sim.airborne(), sim.rampForceNewtons());
   }
