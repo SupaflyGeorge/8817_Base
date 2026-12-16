@@ -26,6 +26,8 @@ final class AdaptiveCycle {
   private final Vision vision;
   private final RefinedAuto first, secondRoute;
   private final boolean trench;
+  private final double captureScale;
+  int firstPickup() { return firstCount; }
   // Hub tracking continues settling with a stationary feed gate after this hold.
   private static final double SHORT_HOLD = .14;
   private final Pose2d scoringPose;
@@ -44,6 +46,12 @@ final class AdaptiveCycle {
 
   AdaptiveCycle(Drive drive, MapleDriveSim sim, Intake intake, IntakeIOSim io, Vision vision,
       boolean trench) {
+    this(drive, sim, intake, io, vision, trench, 1.0);
+  }
+
+  AdaptiveCycle(Drive drive, MapleDriveSim sim, Intake intake, IntakeIOSim io, Vision vision,
+      boolean trench, double captureScale) {
+    this.captureScale = captureScale;
     this.trench = trench;
     this.drive = drive;
     this.sim = sim;
@@ -66,7 +74,7 @@ final class AdaptiveCycle {
         .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
     double off = leg.cues().stream().filter(c -> c.name().equals("IntakeOff"))
         .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
-    var timing = leg.timing().fastTransit(on, off, drive.getMaxLinearSpeedMetersPerSec());
+    var timing = leg.timing().fastTransit(on, off, drive.getMaxLinearSpeedMetersPerSec(), captureScale);
     var cues = leg.cues().stream().map(c -> new RefinedAuto.Cue(timing.eventTime(c.time()), c.name())).toList();
     return new RefinedAuto.Leg(leg.name(), timing, leg.poses(), cues);
   }
