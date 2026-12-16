@@ -11,6 +11,12 @@ import org.littletonrobotics.junction.Logger;
 
 /** SIM practice director. DS stays in Teleop so disable and E-stop always take priority. */
 public final class SimMatch {
+  /** Local practice routines that finish the entire sequence before the driver handoff. */
+  public static final class FullRun extends WrapperCommand {
+    public FullRun(Command command) { super(command); }
+  }
+
+  private boolean overtime;
   private final IntakeIOSim sim;
   private final Intake intake;
   private final Drive drive;
@@ -45,6 +51,7 @@ public final class SimMatch {
 
   private void begin(double now) {
     stop();
+    overtime = false;
     start = now;
     decided = false;
     autoPoints = 0;
@@ -77,6 +84,7 @@ public final class SimMatch {
     boolean backKey = pad.getBackButton();
     if (!practice() && (!enabled || (backKey && !lastBack))) {
       stop();
+      overtime = false;
       start = -1;
       clock = MatchClock.at(-1, false);
     } else if (enabled && startKey && !lastStart && (practice() || clock.phase().equals("Final"))) {
@@ -86,8 +94,16 @@ public final class SimMatch {
     lastBack = backKey;
     if (!practice()) {
       double time = now - start;
-      if (!decided && time >= 23) decide();
-      var next = MatchClock.at(time, redWon);
+      // Only opted-in SIM routines extend practice. Disable, Back and E-stop still win.
+      if (time >= 20 && clock.auto() && autoCommand instanceof FullRun && autoCommand.isScheduled()) {
+        overtime = true;
+      } else if (overtime) {
+        overtime = false;
+        start = now - 20;
+        time = 20;
+      }
+      if (!overtime && !decided && time >= 23) decide();
+      var next = overtime ? MatchClock.overtime() : MatchClock.at(time, redWon);
       if ((clock.auto() && !next.auto()) || (clock.teleop() && !next.teleop())) stop();
       clock = next;
     }

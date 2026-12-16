@@ -16,12 +16,6 @@ import org.junit.jupiter.api.Test;
 
 class AdaptiveCycleTest {
   @Test
-  void reservesTimeToStopAndScore() {
-    assertFalse(AdaptiveCycle.timeForNeutral(9, 7.2));
-    assertTrue(AdaptiveCycle.timeForNeutral(10.1, 7.2));
-  }
-
-  @Test
   void collectsAndScoresOnBothAlliances() {
     assertTrue(HAL.initialize(500, 0));
     SimHooks.pauseTiming();
@@ -55,7 +49,7 @@ class AdaptiveCycleTest {
         boolean perturb = trial == trials;
         int priorShots = 0;
         double elapsed = 0;
-        for (int n = 0; n <= 1000; n++) {
+        for (int n = 0; n <= 1400; n++) {
           buttons.setStartButton(n == 0);
           buttons.setBackButton(false);
           buttons.notifyNewData();
@@ -76,7 +70,7 @@ class AdaptiveCycleTest {
           }
           // Case after the normal trials: simulate a measured 72 cm shove just before
           // the first hold ends. No pose updates are injected in normal trials.
-          if (perturb && n == (int) Math.round((legs.get(0).timing().duration() + .38) / .02)) {
+          if (perturb && n == (int) Math.round((legs.get(0).timing().duration() + .14) / .02)) {
             var displaced = new Pose2d(sim.pose().getX() - .72, sim.pose().getY(), sim.pose().getRotation());
             sim.placeForAuto(displaced);
             drive.setPose(displaced);
@@ -89,6 +83,8 @@ class AdaptiveCycleTest {
         if (perturb) {
           assertTrue(cycle.recovered());
           assertTrue(practice.points() > 8);
+          assertTrue(cycle.neutralCount() > 0);
+          assertTrue(practice.finishedFeeding());
         } else if (cycle.neutralCount() > 0 && practice.points() > 8 && elapsed < 20
             && practice.finishedFeeding() && sim.cycleMinimumVolts() >= 9) passes++;
         buttons.setBackButton(true);

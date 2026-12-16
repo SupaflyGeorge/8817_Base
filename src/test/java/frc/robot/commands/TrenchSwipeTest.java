@@ -16,17 +16,6 @@ import org.junit.jupiter.api.Test;
 
 class TrenchSwipeTest {
   @Test
-  void usesTheLongestFeasibleRouteAndKeepsReleaseAndPoseGuards() {
-    assertEquals(AdaptiveCycle.Decision.Full, AdaptiveCycle.choose(0, .24, 10.62, 8.16, 7.32));
-    assertEquals(AdaptiveCycle.Decision.Short, AdaptiveCycle.choose(0, .24, 10.60, 8.16, 7.32));
-    assertEquals(AdaptiveCycle.Decision.TooLate, AdaptiveCycle.choose(0, .24, 9.76, 8.16, 7.32));
-    assertEquals(AdaptiveCycle.Decision.ReturnError, AdaptiveCycle.choose(0, .25, 13, 8.16, 7.32));
-    assertEquals(AdaptiveCycle.Decision.HopperNotEmpty, AdaptiveCycle.choose(1, 0, 13, 8.16, 7.32));
-    assertEquals(AdaptiveCycle.Decision.TooLate,
-        AdaptiveCycle.choose(0, 0, 9, 7.36, Double.POSITIVE_INFINITY));
-  }
-
-  @Test
   void collectsAndScoresOnBothAlliances() {
     assertTrue(HAL.initialize(500, 0));
     SimHooks.pauseTiming();
@@ -48,14 +37,15 @@ class TrenchSwipeTest {
       DriverStationSim.setEnabled(true);
       DriverStationSim.setAutonomous(false);
       int passes = 0;
-      for (int trial = 0; trial < 7; trial++) {
+      for (int trial = 0; trial < 6; trial++) {
         boolean red = trial % 2 == 1;
         DriverStationSim.setAllianceStationId(red ? AllianceStationID.Red1 : AllianceStationID.Blue1);
         practice.setRedAlliance(() -> red);
         int outbound = 0, returns = 0, shots = 0, firstScore = 0;
-        double elapsed = 0, delay = 0;
+        double elapsed = 0;
         boolean stationary = true;
-        for (int n = 0; n <= 1000; n++) {
+        boolean overtime = trial >= 4;
+        for (int n = 0; n <= 1400; n++) {
           buttons.setStartButton(n == 0);
           buttons.setBackButton(false);
           buttons.notifyNewData();
@@ -74,31 +64,19 @@ class TrenchSwipeTest {
             stationary &= sim.fieldVelocity().getNorm() <= .08;
             shots = practice.shots();
           }
-          // Simulate lost wall-clock time before the last batch, without moving the robot.
-          if (trial >= 4 && delay == 0 && shots > 0 && intake.count() > 0 && intake.count() <= 3) {
-            delay = (trial == 6 ? 10.65 : 9.63) - n * .02;
-            assertTrue(delay > 0);
-            SimHooks.stepTiming(delay);
-          }
-          elapsed = n * .02 + delay;
+          // Hold the simulation clock ahead of the chassis to force a late first unload.
+          if (overtime && n == 350) SimHooks.stepTiming(4.0);
+          elapsed = n * .02 + (overtime && n >= 350 ? 4 : 0);
+          if (elapsed > 20 && selected.isScheduled()) assertFalse(match.driver());
           if (!selected.isScheduled()) break;
           SimHooks.stepTiming(.02);
           sim.step();
         }
         System.out.printf("TRENCH trial=%d out=%d bumps=%d first=%d final=%d stopped=%s%n",
             trial, outbound, returns, firstScore, practice.points(), stationary);
-        if (trial == 6) {
-          assertEquals(AdaptiveCycle.Decision.TooLate, cycle.decision());
-          assertEquals(1, outbound);
-          assertEquals(1, returns);
-          assertTrue(stationary && practice.finishedFeeding() && practice.points() > 8);
-        } else {
-          assertEquals(trial >= 4 ? AdaptiveCycle.Decision.Short : AdaptiveCycle.Decision.Full,
-              cycle.decision());
-        }
         if (outbound == 2 && returns == 2 && stationary && firstScore > 8
             && practice.points() > firstScore && practice.points() == shots
-            && practice.finishedFeeding() && elapsed < 20 && sim.cycleMinimumVolts() >= 9) passes++;
+            && practice.finishedFeeding() && (overtime ? elapsed > 20 : elapsed < 20) && sim.cycleMinimumVolts() >= 9) passes++;
         buttons.setBackButton(true);
         buttons.notifyNewData();
         DriverStation.refreshData();

@@ -37,6 +37,32 @@ final class BenchmarkTiming {
     return plan;
   }
 
+  /** Faster travel outside collection. Scale time, velocity, acceleration and marker times together. */
+  BenchmarkTiming fastTransit(double on, double off, double wheelLimit) {
+    var result = authored(path);
+    var nodes = path.samples();
+    if (on < 0 || off <= on || off > duration()) return result;
+    // Reach the wheel limit on long returns, reserving speed for rotation of the outer module.
+    double outbound = 1.13, inbound = 1.20;
+    for (var s : nodes) {
+      double speed = Math.hypot(s.vx, s.vy) + .403 * Math.abs(s.omega);
+      double limit = Math.min(wheelLimit / Math.max(.001, speed),
+          Math.sqrt(7.0 / Math.max(.001, Math.hypot(s.ax, s.ay))));
+      if (s.t <= on) outbound = Math.min(outbound, limit);
+      if (s.t >= off) inbound = Math.min(inbound, limit);
+    }
+    for (int i = 0; i < nodes.size(); i++) {
+      var s = nodes.get(i);
+      // Blend into the original pickup speed when the intake deploys in motion.
+      double blend = Math.min(1, Math.max(0, (on - s.t) / .60));
+      double rate = s.t >= off ? inbound : 1 + blend * (outbound - 1);
+      result.rates[i] = Math.max(1, rate);
+      if (i > 0) result.timestamps[i] = result.timestamps[i-1]
+          + 2 * (s.t - nodes.get(i-1).t) / (result.rates[i-1] + result.rates[i]);
+    }
+    return result;
+  }
+
   private static double rate(int level) {
     return ChoreoBenchmark.FAST_PLAYBACK - level * 0.025;
   }
