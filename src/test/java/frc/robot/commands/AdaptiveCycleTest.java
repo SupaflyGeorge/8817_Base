@@ -70,7 +70,7 @@ class AdaptiveCycleTest {
           }
           // Case after the normal trials: simulate a measured 72 cm shove just before
           // the first hold ends. No pose updates are injected in normal trials.
-          if (perturb && n == (int) Math.round((legs.get(0).timing().duration() + .14) / .02)) {
+          if (perturb && n == (int) Math.round((cycle.firstDuration() + .14) / .02)) {
             var displaced = new Pose2d(sim.pose().getX() - .72, sim.pose().getY(), sim.pose().getRotation());
             sim.placeForAuto(displaced);
             drive.setPose(displaced);

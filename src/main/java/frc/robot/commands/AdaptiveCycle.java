@@ -27,9 +27,10 @@ final class AdaptiveCycle {
   private final RefinedAuto first, secondRoute;
   private final boolean trench;
   // RefinedAuto.score continues settling with a stationary feed gate after this hold.
-  private static final double SHORT_HOLD = .08;
+  private static final double SHORT_HOLD = .14;
   private final Pose2d scoringPose;
-  private double departure, peakSpeed;
+  private double departure, peakSpeed, firstDuration;
+  double firstDuration() { return firstDuration; }
   private double minVolts, minAt;
   private int firstCount, secondCount;
   private String phase;
@@ -62,6 +63,7 @@ final class AdaptiveCycle {
     double off = leg.cues().stream().filter(c -> c.name().equals("IntakeOff"))
         .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
     var timing = leg.timing().fastTransit(on, off, drive.getMaxLinearSpeedMetersPerSec());
+    if (firstDuration == 0) firstDuration = timing.duration();
     var cues = leg.cues().stream().map(c -> new RefinedAuto.Cue(timing.eventTime(c.time()), c.name())).toList();
     leg = new RefinedAuto.Leg(leg.name(), timing, leg.poses(), cues);
     var route = new RefinedAuto(drive, sim, List.of(leg), marker -> {

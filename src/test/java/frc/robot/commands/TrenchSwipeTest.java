@@ -45,6 +45,7 @@ class TrenchSwipeTest {
         double elapsed = 0;
         boolean stationary = true;
         boolean overtime = trial >= 4;
+        double delay = 0;
         for (int n = 0; n <= 1400; n++) {
           buttons.setStartButton(n == 0);
           buttons.setBackButton(false);
@@ -65,8 +66,11 @@ class TrenchSwipeTest {
             shots = practice.shots();
           }
           // Hold the simulation clock ahead of the chassis to force a late first unload.
-          if (overtime && n == 350) SimHooks.stepTiming(4.0);
-          elapsed = n * .02 + (overtime && n >= 350 ? 4 : 0);
+          if (overtime && delay == 0 && shots > 0) {
+            delay = 5.0;
+            SimHooks.stepTiming(delay);
+          }
+          elapsed = n * .02 + delay;
           if (elapsed > 20 && selected.isScheduled()) assertFalse(match.driver());
           if (!selected.isScheduled()) break;
           SimHooks.stepTiming(.02);

@@ -42,8 +42,8 @@ final class BenchmarkTiming {
     var result = authored(path);
     var nodes = path.samples();
     if (on < 0 || off <= on || off > duration()) return result;
-    // Reach the wheel limit on long returns, reserving speed for rotation of the outer module.
-    double outbound = 1.13, inbound = 1.20;
+    // Respect the wheel limit on long returns, reserving speed for rotation of the outer module.
+    double outbound = 1.06, inbound = 1.08;
     for (var s : nodes) {
       double speed = Math.hypot(s.vx, s.vy) + .403 * Math.abs(s.omega);
       double limit = Math.min(wheelLimit / Math.max(.001, speed),
