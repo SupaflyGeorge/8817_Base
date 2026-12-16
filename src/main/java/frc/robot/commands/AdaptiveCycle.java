@@ -37,7 +37,7 @@ final class AdaptiveCycle {
   double firstDuration() { return firstDuration; }
   private double minVolts, minAt;
   private int firstCount, secondCount, at20, firstPoints;
-  private int runs, both, hit50, total;
+  private int runs, both, hit50, hit60, total, best, onTime, target;
   private String phase;
   private boolean red, recovered;
 
@@ -202,12 +202,32 @@ final class AdaptiveCycle {
             runs++;
             if (twoScores) both++;
             if (at20 >= 50) hit50++;
+            if (at20 >= 60) hit60++;
+            best = Math.max(best, at20);
+            if (phase.equals("Complete") && timer.get() <= 20) {
+              onTime++;
+              if (at20 >= 50) target++;
+            }
             total += at20;
           }
           SmartDashboard.putString("Review/Auto", trench ? "Trench Double Swipe" : captureScale == .94 ? "Depot + Neutral (94%)" : "Depot + Neutral");
           SmartDashboard.putNumber("Review/Runs", runs);
           SmartDashboard.putNumber("Review/Both", both);
           SmartDashboard.putNumber("Review/Hit50", hit50);
+          SmartDashboard.putNumber("Review/Hit60", hit60);
+          SmartDashboard.putNumber("Review/Best", best);
+          SmartDashboard.putNumber("Review/OnTime", onTime);
+          SmartDashboard.putNumber("Review/Target", target);
+          SmartDashboard.putNumber("Review/Last20", at20);
+          SmartDashboard.putNumber("Review/Final", io.points());
+          SmartDashboard.putNumber("Review/Extra", Math.max(0, io.points() - at20));
+          SmartDashboard.putNumber("Review/Duration", timer.get());
+          SmartDashboard.putNumber("Review/ExtraTime", Math.max(0, timer.get() - 20));
+          SmartDashboard.putBoolean("Review/Recovery", recovered);
+          SmartDashboard.putNumber("Review/First", firstCount);
+          SmartDashboard.putNumber("Review/Second", secondCount);
+          SmartDashboard.putNumber("Review/Low", minVolts);
+          SmartDashboard.putNumber("Review/Peak", peakSpeed);
           SmartDashboard.putNumber("Review/Mean", runs == 0 ? 0 : (double) total / runs);
           SmartDashboard.putString("Review/Result", phase);
           System.out.printf("FULL departure=%.2f peak=%.2f overtime=%.2f%n",

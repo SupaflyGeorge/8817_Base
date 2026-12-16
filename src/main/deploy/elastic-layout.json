@@ -127,7 +127,7 @@
             }
           },
           {
-            "title": "Feed ready",
+            "title": "Assist ready",
             "x": 1000.0,
             "y": 120.0,
             "width": 200.0,
@@ -191,20 +191,20 @@
             }
           },
           {
-            "title": "Intake",
+            "title": "Driver cue · SIM",
             "x": 600.0,
             "y": 360.0,
-            "width": 200.0,
+            "width": 400.0,
             "height": 120.0,
             "type": "Large Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Hub/Intake",
+              "topic": "/SmartDashboard/Hub/Cue",
               "period": 0.1
             }
           },
           {
             "title": "Auto intake",
-            "x": 800.0,
+            "x": 1000.0,
             "y": 360.0,
             "width": 200.0,
             "height": 120.0,
@@ -217,17 +217,184 @@
               "true_icon": "Checkmark",
               "false_icon": "X"
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Robot",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Estimated field position",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 600.0,
+            "height": 360.0,
+            "type": "Field",
+            "properties": {
+              "field_game": "Rebuilt",
+              "robot_width": 0.9525,
+              "robot_length": 0.8255,
+              "topic": "/SmartDashboard/8817/Field",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Mode",
+            "x": 600.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Match/Phase",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "DS time · s",
+            "x": 800.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Match/Seconds",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Alliance",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Alliance",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Battery · V",
+            "x": 600.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Voltage",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "CAN · %",
+            "x": 800.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/CAN",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Gyro",
+            "x": 1000.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Gyro",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Speed · m/s",
+            "x": 600.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Speed",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Yaw · deg",
+            "x": 800.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Yaw",
+              "period": 0.1
+            }
           },
           {
             "title": "Source",
             "x": 1000.0,
-            "y": 360.0,
+            "y": 240.0,
             "width": 200.0,
             "height": 120.0,
             "type": "Large Text Display",
             "properties": {
               "topic": "/SmartDashboard/8817/Source",
               "period": 0.1
+            }
+          },
+          {
+            "title": "Inspect",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 800.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Inspect",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "DS",
+            "x": 800.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/DS",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Pad",
+            "x": 1000.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Pad",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
             }
           }
         ]
@@ -782,7 +949,7 @@
             }
           },
           {
-            "title": "Feed ready",
+            "title": "Assist ready",
             "x": 1000.0,
             "y": 0.0,
             "width": 200.0,
@@ -1973,6 +2140,258 @@
             "type": "Large Text Display",
             "properties": {
               "topic": "/SmartDashboard/Cycle/MinimumVolts",
+              "period": 0.1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Auto stats",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Routine · last attempt",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 600.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Auto",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Outcome",
+            "x": 600.0,
+            "y": 0.0,
+            "width": 400.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Result",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Runs",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Runs",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Mean at 20 s",
+            "x": 0.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Mean",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Best at 20 s",
+            "x": 200.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Best",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "50+ by 20",
+            "x": 400.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Hit50",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "60+ by 20",
+            "x": 600.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Hit60",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Two scores",
+            "x": 800.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Both",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "On time",
+            "x": 1000.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/OnTime",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Last · fuel at 20 s",
+            "x": 0.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Last20",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Final fuel",
+            "x": 200.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Final",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Extra fuel",
+            "x": 400.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Extra",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Time · s",
+            "x": 600.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Duration",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Overtime · s",
+            "x": 800.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/ExtraTime",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Recovery",
+            "x": 1000.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Recovery",
+              "period": 0.1,
+              "true_color": 4290657584,
+              "false_color": 4280760401,
+              "true_icon": "Exclamation Point",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "First pickup",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/First",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Second pickup",
+            "x": 200.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Second",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Lowest · V",
+            "x": 400.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Low",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Peak · m/s",
+            "x": 600.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Peak",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "50+ and on time",
+            "x": 800.0,
+            "y": 360.0,
+            "width": 400.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Target",
               "period": 0.1
             }
           }

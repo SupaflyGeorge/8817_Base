@@ -2,6 +2,13 @@
 
 Run `.\gradlew.bat simulateJava`, connect Elastic 2026.1.2 to localhost, and open `src/main/deploy/elastic-layout.json` through File. Save a copy of your previous layout first. All tabs use the same NetworkTables connection as AdvantageScope. Allow 1200 × 480 pixels plus window chrome. Save a personal copy if customizing.
 
+## Which tab to use
+
+- Drive is the SIM driver screen. With RT held, the cue explains stale vision, positioning, alignment, movement and spin-up. Jam and reverse take priority. Ready is advisory. Manual mode bypasses assisted aiming. Hub off refers to the active window and does not prevent feeding.
+- Robot is the hardware view. Check Source first. It groups field position, speed, yaw, Driver Station time (negative means unavailable), battery, CAN and preflight warnings. In SIM the clock follows local practice.
+- Auto and Preflight contain the same chooser. Scoring, Swerve, Power + CAN and Vision + nav are for diagnosis.
+- Review keeps the last local match. Auto stats keeps the last two-cycle attempt even during the next run. Top counters are per routine since startup, excluding cancellations. On time requires Complete by 20 s. The combined target also requires at least 50 credited fuel. Extra fuel is the increase after the cutoff. Recovery indicates that the routine requested recovery. Last-attempt values include cancellations and may be partial.
+
 ## Before a run
 
 1. In Preflight check Source, alliance, driver station, controller 0, gyro, pose freshness, CAN, voltage and chooser. Checks are advisory. The battery warning is below 10 V. CAN warnings include over 85% utilization or any reported errors since boot. Inspect the counters for changes. The CAN tile covers the roboRIO bus only. Swerve exposes each module's drive, turn and absolute encoder connection plus measured currents, angle and wheel speed.
