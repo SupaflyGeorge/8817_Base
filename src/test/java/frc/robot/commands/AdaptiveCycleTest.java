@@ -48,6 +48,7 @@ class AdaptiveCycleTest {
         practice.setRedAlliance(() -> red);
         boolean perturb = trial == trials;
         int priorShots = 0;
+        int at20 = 0;
         double elapsed = 0;
         for (int n = 0; n <= 1400; n++) {
           buttons.setStartButton(n == 0);
@@ -76,6 +77,7 @@ class AdaptiveCycleTest {
             drive.setPose(displaced);
           }
           elapsed = n * .02;
+          if (elapsed <= 20) at20 = practice.points();
           if (!selected.isScheduled()) break;
           SimHooks.stepTiming(.02);
           sim.step();
@@ -87,6 +89,8 @@ class AdaptiveCycleTest {
           assertTrue(practice.finishedFeeding());
         } else if (cycle.neutralCount() > 0 && practice.points() > 8 && elapsed < 20
             && practice.finishedFeeding() && sim.cycleMinimumVolts() >= 9) passes++;
+        System.out.printf("FUEL20 routine=%s trial=%d red=%s scored=%d final=%d time=%.2f%n",
+            getClass().getSimpleName(), trial, red, at20, practice.points(), elapsed);
         buttons.setBackButton(true);
         buttons.notifyNewData();
         DriverStation.refreshData();

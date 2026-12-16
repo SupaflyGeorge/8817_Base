@@ -42,6 +42,7 @@ class TrenchSwipeTest {
         DriverStationSim.setAllianceStationId(red ? AllianceStationID.Red1 : AllianceStationID.Blue1);
         practice.setRedAlliance(() -> red);
         int outbound = 0, returns = 0, shots = 0, firstScore = 0;
+        int at20 = 0;
         double elapsed = 0;
         boolean stationary = true;
         boolean overtime = trial >= 4;
@@ -75,6 +76,7 @@ class TrenchSwipeTest {
           }
           elapsed = n * .02 + delay;
           if (elapsed > 20 && selected.isScheduled()) assertFalse(match.driver());
+          if (elapsed <= 20) at20 = practice.points();
           if (!selected.isScheduled()) break;
           SimHooks.stepTiming(.02);
           sim.step();
@@ -92,6 +94,8 @@ class TrenchSwipeTest {
           match.tick(0, false, 0);
           assertTrue(match.driver());
         }
+        System.out.printf("FUEL20 routine=%s trial=%d red=%s scored=%d final=%d time=%.2f%n",
+            getClass().getSimpleName(), trial, red, at20, practice.points(), elapsed);
         buttons.setBackButton(true);
         buttons.notifyNewData();
         DriverStation.refreshData();
