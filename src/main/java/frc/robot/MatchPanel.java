@@ -50,6 +50,22 @@ final class MatchPanel {
     return false;
   }
 
+  // Descriptive only. The SIM mechanism still owns all feed decisions.
+  static String cue(boolean reverse, boolean jam, int count, boolean shoot, boolean manual,
+      boolean active, boolean fresh, HubAssist aim, boolean ready) {
+    if (reverse) return "Reversing";
+    if (jam) return "Jam - RB";
+    if (count <= 0) return "Collect - LT";
+    if (!shoot) return active ? "Aim - RT" : "Hub off";
+    if (!active) return "Hub off";
+    if (manual) return "Manual";
+    if (!fresh) return "Pose stale";
+    if (!aim.valid()) return "Reposition";
+    if (Math.abs(aim.errorRad()) >= Math.toRadians(1.8)) return "Aligning";
+    if (!aim.ready()) return "Stop moving";
+    return ready ? "Ready" : "Spinning up";
+  }
+
   static final class Summary {
     boolean running;
     double min, peak, distance;
@@ -132,7 +148,12 @@ final class MatchPanel {
   void update() {
     var pose = drive.getPose();
     double volts = sim == null ? RobotController.getBatteryVoltage() : sim.busVolts();
-    if (sim != null) track(pose, volts);
+    if (sim != null) {
+      track(pose, volts);
+      if (!DriverStation.isTeleopEnabled() || !match.driver()) {
+        putString("Hub/Cue", DriverStation.isDisabled() ? "Disabled" : "Match control");
+      }
+    }
     double now = Timer.getFPGATimestamp();
     if (now - last < .095) return;
     last = now;

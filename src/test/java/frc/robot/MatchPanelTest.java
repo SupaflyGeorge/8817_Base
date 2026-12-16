@@ -5,6 +5,17 @@ import edu.wpi.first.math.geometry.*;
 import org.junit.jupiter.api.Test;
 
 class MatchPanelTest {
+  @Test void cuePrioritizesClearingAndRequiresCurrentAimAndAnActiveHub() {
+    var aim = new frc.robot.subsystems.intake.HubAssist(3, 0, .7, 4, true, true);
+    assertEquals("Reversing", MatchPanel.cue(true,true,0,true,false,true,true,aim,true));
+    assertEquals("Jam - RB", MatchPanel.cue(false,true,0,true,false,true,true,aim,true));
+    assertEquals("Collect - LT", MatchPanel.cue(false,false,0,true,false,true,true,aim,true));
+    assertEquals("Hub off", MatchPanel.cue(false,false,1,true,false,false,true,aim,true));
+    assertEquals("Pose stale", MatchPanel.cue(false,false,1,true,false,true,false,aim,true));
+    assertEquals("Spinning up", MatchPanel.cue(false,false,1,true,false,true,true,aim,false));
+    assertEquals("Ready", MatchPanel.cue(false,false,1,true,false,true,true,aim,true));
+  }
+
   @Test void floorDetectionUsesRobotCoordinatesAndRejectsAirborneFuel() {
     var robot = new Pose2d(2, 4, Rotation2d.fromDegrees(90));
     assertTrue(MatchPanel.fuelAhead(robot, new Pose3d[]{new Pose3d(2,5,.075,new Rotation3d())}));
