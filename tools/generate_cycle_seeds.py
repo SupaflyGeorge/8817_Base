@@ -79,15 +79,15 @@ if __name__ == '__main__':
         # Blue coordinates. Return facing away from the hub for the rear drum.
         score = (3.10, 5.50, 136)
         profile('TrenchFirst', [(3.48,7.30,0,32), (5.50,7.30,0,35),
-                (6.97,5.82,-34,47), (8.12,4.86,-31,61), (*score,0)],
-                [('IntakeOn',1),('IntakeOff',3)], 4.2, {1:(2.35,0,0), 2:(.62,-.54,0)}, {'IntakeOff':.26})
+                (7.04,5.82,-32,49), (8.12,4.66,-36,61), (*score,0)],
+                [('IntakeOn',1),('IntakeOff',3)], 4.2, {1:(2.35,0,0), 2:(.62,-.54,0)}, {'IntakeOff':.40})
         profile('TrenchSecond', [(*score,38), (3.48,7.30,0,26), (5.50,7.30,0,34),
-                (6.99,6.10,0,51), (8.42,6.02,-5,63), (*score,0)],
-                [('IntakeOn',2),('IntakeOff',4)], 4.3, {1:(1.0,0,0), 2:(2.35,0,0), 3:(.72,-.05,0)}, {'IntakeOff':.26})
+                (7.08,6.08,-10,54), (8.51,5.65,14,63), (*score,0)],
+                [('IntakeOn',2),('IntakeOff',4)], 4.3, {1:(1.0,0,0), 2:(2.35,0,0), 3:(.72,-.23,0)}, {'IntakeOff':.40})
     elif len(sys.argv) == 1:
         profile('CycleDepot', [(3.30,5.96,180,41), (1.105,5.74,180,22), (.955,6.085,180,22),
                                (.795,5.73,180,21), (.655,6.065,180,18), (.64,5.73,180,43), (3.10,5.50,136,0)], [('IntakeOn',0),('IntakeOff',5)], 3)
-        profile('CycleNeutral', [(3.10,5.50,136,57), (6.69,5.50,0,75), (8.32,5.50,0,65),
-                                 (3.10,5.50,136,0)], [('IntakeOn',1),('IntakeOff',2)], 4, offsets={'IntakeOn':-.28, 'IntakeOff':.26})
+        profile('CycleNeutral', [(3.10,5.50,136,57), (6.79,5.50,-20,78), (8.35,4.69,-18,65),
+                                 (3.10,5.50,136,0)], [('IntakeOn',1),('IntakeOff',2)], 4, offsets={'IntakeOn':-.28, 'IntakeOff':.40})
     else:
         raise SystemExit('usage: generate_cycle_seeds.py [--trench]')
