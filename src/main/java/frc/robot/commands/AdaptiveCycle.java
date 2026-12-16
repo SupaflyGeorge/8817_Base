@@ -26,10 +26,12 @@ final class AdaptiveCycle {
   private final Vision vision;
   private final RefinedAuto first, secondRoute;
   private final boolean trench;
-  // RefinedAuto.score continues settling with a stationary feed gate after this hold.
+  // Hub tracking continues settling with a stationary feed gate after this hold.
   private static final double SHORT_HOLD = .14;
   private final Pose2d scoringPose;
-  private double departure, peakSpeed, firstDuration;
+  private double departure, peakSpeed, lastProgress;
+  private int lastShots;
+  private final double firstDuration;
   double firstDuration() { return firstDuration; }
   private double minVolts, minAt;
   private int firstCount, secondCount;
@@ -53,19 +55,23 @@ final class AdaptiveCycle {
         : List.of("8817/CycleDepot", "8817/CycleNeutral"), true);
     scoringPose = paths.get(1).poses()[0];
 
-    first = leg(sim, paths.get(0)).withEndHold(trench ? SHORT_HOLD : .16);
-    secondRoute = leg(sim, paths.get(1)).withEndHold(SHORT_HOLD).continueFromHere();
+    var initial = retime(paths.get(0));
+    firstDuration = initial.timing().duration();
+    first = leg(sim, initial).withEndHold(trench ? SHORT_HOLD : .16);
+    secondRoute = leg(sim, retime(paths.get(1))).withEndHold(SHORT_HOLD).continueFromHere();
   }
 
-  private RefinedAuto leg(MapleDriveSim sim, RefinedAuto.Leg leg) {
+  private RefinedAuto.Leg retime(RefinedAuto.Leg leg) {
     double on = leg.cues().stream().filter(c -> c.name().equals("IntakeOn"))
         .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
     double off = leg.cues().stream().filter(c -> c.name().equals("IntakeOff"))
         .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
     var timing = leg.timing().fastTransit(on, off, drive.getMaxLinearSpeedMetersPerSec());
-    if (firstDuration == 0) firstDuration = timing.duration();
     var cues = leg.cues().stream().map(c -> new RefinedAuto.Cue(timing.eventTime(c.time()), c.name())).toList();
-    leg = new RefinedAuto.Leg(leg.name(), timing, leg.poses(), cues);
+    return new RefinedAuto.Leg(leg.name(), timing, leg.poses(), cues);
+  }
+
+  private RefinedAuto leg(MapleDriveSim sim, RefinedAuto.Leg leg) {
     var route = new RefinedAuto(drive, sim, List.of(leg), marker -> {
       if (marker.equals("IntakeOn")) intake.set(Intake.Mode.COLLECT);
       if (marker.equals("IntakeOff")) intake.set(Intake.Mode.STOW);
@@ -129,10 +135,21 @@ final class AdaptiveCycle {
           recovered = true;
           phase = "Recover";
         }).onlyIf(() -> error() > .35))
-        .andThen(RefinedAuto.score(drive, intake, io, vision)
+        .andThen(RefinedAuto.trackAndFeed(drive, intake, io, vision)
             // After the last release, airborne fuel follows its own trajectory.
-            .until(() -> io.finishedFeeding() || (!second && intake.count() == 0))
-            .beforeStarting(() -> phase = second ? "Score neutral" : trench ? "Score first swipe" : "Score depot")
+            .until(() -> {
+              if (io.shots() != lastShots) {
+                lastShots = io.shots();
+                lastProgress = timer.get();
+              }
+              return io.finishedFeeding() || (!second && intake.count() == 0)
+                  || timer.get() - lastProgress >= 6;
+            })
+            .beforeStarting(() -> {
+              lastProgress = timer.get();
+              lastShots = io.shots();
+              phase = second ? "Score neutral" : trench ? "Score first swipe" : "Score depot";
+            })
             .onlyIf(() -> intake.count() > 0 && error() <= .55));
   }
 

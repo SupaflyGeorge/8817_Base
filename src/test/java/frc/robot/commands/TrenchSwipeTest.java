@@ -56,7 +56,10 @@ class TrenchSwipeTest {
           var p = red ? RefinedAuto.flip(sim.pose()) : sim.pose();
           if (Math.abs(p.getX() - BumpSurface.BLUE_X) < .10) {
             if (outbound == returns && Math.abs(p.getY() - 7.30) < .2 && sim.pose3d().getZ() < .01) {
-              if (++outbound == 2) firstScore = practice.points();
+              if (++outbound == 2) {
+                firstScore = practice.points();
+                assertEquals(0, intake.count(), "First unload must finish before the second pickup");
+              }
             } else if (outbound > returns && sim.pose3d().getZ() > .12) {
               returns++;
             }
@@ -81,6 +84,14 @@ class TrenchSwipeTest {
         if (outbound == 2 && returns == 2 && stationary && firstScore > 8
             && practice.points() > firstScore && practice.points() == shots
             && practice.finishedFeeding() && (overtime ? elapsed > 20 : elapsed < 20) && sim.cycleMinimumVolts() >= 9) passes++;
+        if (overtime) {
+          assertFalse(selected.isScheduled());
+          match.tick(0, false, 0);
+          assertFalse(match.driver());
+          SimHooks.stepTiming(3.02);
+          match.tick(0, false, 0);
+          assertTrue(match.driver());
+        }
         buttons.setBackButton(true);
         buttons.notifyNewData();
         DriverStation.refreshData();
