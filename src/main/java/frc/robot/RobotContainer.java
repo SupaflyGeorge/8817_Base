@@ -213,10 +213,17 @@ public class RobotContainer {
         boolean automatic = autoIntake && now < collectUntil && !intake.jammed();
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putBoolean("Hub/AutoIntake", autoIntake);
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("Hub/Error", Math.toDegrees(solution.errorRad()));
+        if (teleop) {
+          String cue = MatchPanel.cue(clearing, intake.jammed(), intake.count(), shoot, manual,
+              match.active(), vision.hasRecentPose(), solution, practice.ready());
+          edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putString("Hub/Cue", cue);
+          Logger.recordOutput("Simulation/DriverCue", cue);
+        }
         if (clearing) intake.set(Intake.Mode.REVERSE);
         else if (teleop && !shoot && !intake.full() && (automatic || controller.getLeftTriggerAxis() > 0.5)) intake.set(Intake.Mode.COLLECT);
         else intake.set(Intake.Mode.STOW);
       }, () -> {
+        edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putString("Hub/Cue", "Idle");
         hubPlan = null;
         practice.setScoring(false, false);
         intake.set(Intake.Mode.STOW);
