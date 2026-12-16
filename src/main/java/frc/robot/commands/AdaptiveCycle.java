@@ -9,6 +9,7 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.MapleDriveSim;
 import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.SimMatch;
 import frc.robot.subsystems.intake.HubAssist;
 import frc.robot.subsystems.intake.IntakeIOSim;
 import frc.robot.subsystems.vision.Vision;
@@ -25,10 +26,13 @@ final class AdaptiveCycle {
   private final Vision vision;
   private final RefinedAuto first, secondRoute;
   private final boolean trench;
-  // RefinedAuto.score continues settling with a stationary feed gate after this hold.
-  private static final double SHORT_HOLD = .20;
+  // Hub tracking continues settling with a stationary feed gate after this hold.
+  private static final double SHORT_HOLD = .14;
   private final Pose2d scoringPose;
-  private final double neutralSeconds;
+  private double departure, peakSpeed, lastProgress;
+  private int lastShots;
+  private final double firstDuration;
+  double firstDuration() { return firstDuration; }
   private double minVolts, minAt;
   private int firstCount, secondCount;
   private String phase;
@@ -50,9 +54,21 @@ final class AdaptiveCycle {
         ? List.of("8817/TrenchFirst", "8817/TrenchSecond")
         : List.of("8817/CycleDepot", "8817/CycleNeutral"), true);
     scoringPose = paths.get(1).poses()[0];
-    neutralSeconds = paths.get(1).timing().duration() + SHORT_HOLD;
-    first = leg(sim, paths.get(0)).withEndHold(trench ? SHORT_HOLD : RefinedAuto.HOLD);
-    secondRoute = leg(sim, paths.get(1)).withEndHold(SHORT_HOLD).continueFromHere();
+
+    var initial = retime(paths.get(0));
+    firstDuration = initial.timing().duration();
+    first = leg(sim, initial).withEndHold(trench ? SHORT_HOLD : .16);
+    secondRoute = leg(sim, retime(paths.get(1))).withEndHold(SHORT_HOLD).continueFromHere();
+  }
+
+  private RefinedAuto.Leg retime(RefinedAuto.Leg leg) {
+    double on = leg.cues().stream().filter(c -> c.name().equals("IntakeOn"))
+        .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
+    double off = leg.cues().stream().filter(c -> c.name().equals("IntakeOff"))
+        .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
+    var timing = leg.timing().fastTransit(on, off, drive.getMaxLinearSpeedMetersPerSec());
+    var cues = leg.cues().stream().map(c -> new RefinedAuto.Cue(timing.eventTime(c.time()), c.name())).toList();
+    return new RefinedAuto.Leg(leg.name(), timing, leg.poses(), cues);
   }
 
   private RefinedAuto leg(MapleDriveSim sim, RefinedAuto.Leg leg) {
@@ -69,10 +85,6 @@ final class AdaptiveCycle {
     return drive.getPose().getTranslation().getDistance(target.getTranslation());
   }
 
-  static boolean timeForNeutral(double remaining, double travel) {
-    return remaining >= travel + 2.45;
-  }
-
   boolean recovered() { return recovered; }
   int neutralCount() { return secondCount; }
 
@@ -81,6 +93,12 @@ final class AdaptiveCycle {
       minVolts = sim.cycleMinimumVolts();
       minAt = timer.get();
     }
+    peakSpeed = Math.max(peakSpeed, sim.fieldVelocity().getNorm());
+    Logger.recordOutput("Cycle/PeakSpeedMps", peakSpeed);
+    Logger.recordOutput("Cycle/SecondStart", departure);
+    Logger.recordOutput("Cycle/Overtime", Math.max(0, timer.get() - 20));
+    SmartDashboard.putNumber("Cycle/Overtime", Math.max(0, timer.get() - 20));
+    SmartDashboard.putNumber("Cycle/SecondStart", departure);
     Logger.recordOutput("Cycle/Phase", phase);
     Logger.recordOutput("Cycle/Remaining", Math.max(0, 20 - timer.get()));
     Logger.recordOutput("Cycle/Depot", trench ? 0 : firstCount);
@@ -105,11 +123,6 @@ final class AdaptiveCycle {
     }));
   }
 
-  private boolean canDepart() {
-    return intake.count() == 0 && error() < .25
-        && timeForNeutral(20 - timer.get(), neutralSeconds);
-  }
-
   private Command unload(boolean second) {
     return Commands.runOnce(() -> {
       intake.set(Intake.Mode.STOW);
@@ -121,21 +134,34 @@ final class AdaptiveCycle {
           io.setScoring(false, false);
           recovered = true;
           phase = "Recover";
-        }).onlyIf(() -> error() > .35 && timer.get() < 16))
-        .andThen(RefinedAuto.score(drive, intake, io, vision)
+        }).onlyIf(() -> error() > .35))
+        .andThen(RefinedAuto.trackAndFeed(drive, intake, io, vision)
             // After the last release, airborne fuel follows its own trajectory.
-            // Only leave early for a viable second swipe. Wait for the final score otherwise.
-            .until(() -> io.finishedFeeding() || (trench && !second && canDepart()))
-            .beforeStarting(() -> phase = second ? "Score neutral" : trench ? "Score first swipe" : "Score depot")
+            .until(() -> {
+              if (io.shots() != lastShots) {
+                lastShots = io.shots();
+                lastProgress = timer.get();
+              }
+              return io.finishedFeeding() || (!second && intake.count() == 0)
+                  || timer.get() - lastProgress >= 6;
+            })
+            .beforeStarting(() -> {
+              lastProgress = timer.get();
+              lastShots = io.shots();
+              phase = second ? "Score neutral" : trench ? "Score first swipe" : "Score depot";
+            })
             .onlyIf(() -> intake.count() > 0 && error() <= .55));
   }
 
   Command command() {
-    var second = approach(secondRoute).beforeStarting(() -> phase = trench ? "Trench second" : "Neutral")
-        .andThen(unload(true))
-        .onlyIf(() -> canDepart() && (trench || io.finishedFeeding()));
-    return approach(first).beforeStarting(() -> {
+    var second = approach(secondRoute).beforeStarting(() -> {
+      departure = timer.get();
+      phase = trench ? "Trench second" : "Neutral";
+    }).andThen(unload(true));
+    return new SimMatch.FullRun(approach(first).beforeStarting(() -> {
       red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue) == DriverStation.Alliance.Red;
+      departure = -1;
+      peakSpeed = 0;
       timer.restart();
       sim.setCycleLimit(true);
       minAt = 0;
@@ -147,18 +173,19 @@ final class AdaptiveCycle {
       io.startDepot();
     }).andThen(unload(false)).andThen(second)
         .deadlineFor(Commands.run(this::publish))
-        .withTimeout(20)
         .finallyDo(interrupted -> {
           timer.stop();
           sim.setCycleLimit(false);
           io.setScoring(false, false);
           intake.set(Intake.Mode.STOW);
           drive.stop();
-          phase = timer.hasElapsed(19.99) ? "Deadline" : interrupted ? "Cancelled"
-              : !io.finishedFeeding() ? "Incomplete" : secondCount == 0 ? (trench ? "First only" : "Depot only") : "Complete";
+          phase = interrupted ? "Cancelled"
+              : !io.finishedFeeding() ? "Incomplete" : secondCount == 0 ? "Empty second pickup" : "Complete";
           publish();
+          System.out.printf("FULL departure=%.2f peak=%.2f overtime=%.2f%n",
+              departure, peakSpeed, Math.max(0, timer.get() - 20));
           System.out.printf("CYCLE trench=%s red=%s phase=%s first=%d neutral=%d score=%d shots=%d time=%.2f minV=%.2f at=%.2f recovery=%s%n",
               trench, red, phase, firstCount, secondCount, io.points(), io.shots(), timer.get(), minVolts, minAt, recovered);
-        });
+        }));
   }
 }

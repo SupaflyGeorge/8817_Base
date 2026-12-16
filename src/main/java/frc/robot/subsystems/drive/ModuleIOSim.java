@@ -32,7 +32,7 @@ public class ModuleIOSim implements ModuleIO {
   private double requested, accelerationVolts, velocityVolts, feedbackVolts, targetMps;
 
   void setCycleLimit(boolean active) {
-    driveMotor.withCurrentLimit(Amps.of(active ? 42 : DRIVE_LIMIT_AMPS));
+    driveMotor.withCurrentLimit(Amps.of(active ? 54 : DRIVE_LIMIT_AMPS));
   }
 
   void setSupplyCap(double cap) { supplyCap = cap; }

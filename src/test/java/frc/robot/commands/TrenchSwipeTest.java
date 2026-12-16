@@ -37,14 +37,16 @@ class TrenchSwipeTest {
       DriverStationSim.setEnabled(true);
       DriverStationSim.setAutonomous(false);
       int passes = 0;
-      for (int trial = 0; trial < 4; trial++) {
+      for (int trial = 0; trial < 6; trial++) {
         boolean red = trial % 2 == 1;
         DriverStationSim.setAllianceStationId(red ? AllianceStationID.Red1 : AllianceStationID.Blue1);
         practice.setRedAlliance(() -> red);
         int outbound = 0, returns = 0, shots = 0, firstScore = 0;
         double elapsed = 0;
         boolean stationary = true;
-        for (int n = 0; n <= 1000; n++) {
+        boolean overtime = trial >= 4;
+        double delay = 0;
+        for (int n = 0; n <= 1400; n++) {
           buttons.setStartButton(n == 0);
           buttons.setBackButton(false);
           buttons.notifyNewData();
@@ -54,7 +56,10 @@ class TrenchSwipeTest {
           var p = red ? RefinedAuto.flip(sim.pose()) : sim.pose();
           if (Math.abs(p.getX() - BumpSurface.BLUE_X) < .10) {
             if (outbound == returns && Math.abs(p.getY() - 7.30) < .2 && sim.pose3d().getZ() < .01) {
-              if (++outbound == 2) firstScore = practice.points();
+              if (++outbound == 2) {
+                firstScore = practice.points();
+                assertEquals(0, intake.count(), "First unload must finish before the second pickup");
+              }
             } else if (outbound > returns && sim.pose3d().getZ() > .12) {
               returns++;
             }
@@ -63,7 +68,13 @@ class TrenchSwipeTest {
             stationary &= sim.fieldVelocity().getNorm() <= .08;
             shots = practice.shots();
           }
-          elapsed = n * .02;
+          // Hold the simulation clock ahead of the chassis to force a late first unload.
+          if (overtime && delay == 0 && shots > 0) {
+            delay = 5.0;
+            SimHooks.stepTiming(delay);
+          }
+          elapsed = n * .02 + delay;
+          if (elapsed > 20 && selected.isScheduled()) assertFalse(match.driver());
           if (!selected.isScheduled()) break;
           SimHooks.stepTiming(.02);
           sim.step();
@@ -72,7 +83,15 @@ class TrenchSwipeTest {
             trial, outbound, returns, firstScore, practice.points(), stationary);
         if (outbound == 2 && returns == 2 && stationary && firstScore > 8
             && practice.points() > firstScore && practice.points() == shots
-            && practice.finishedFeeding() && elapsed < 20 && sim.cycleMinimumVolts() >= 9) passes++;
+            && practice.finishedFeeding() && (overtime ? elapsed > 20 : elapsed < 20) && sim.cycleMinimumVolts() >= 9) passes++;
+        if (overtime) {
+          assertFalse(selected.isScheduled());
+          match.tick(0, false, 0);
+          assertFalse(match.driver());
+          SimHooks.stepTiming(3.02);
+          match.tick(0, false, 0);
+          assertTrue(match.driver());
+        }
         buttons.setBackButton(true);
         buttons.notifyNewData();
         DriverStation.refreshData();
@@ -81,7 +100,7 @@ class TrenchSwipeTest {
         SimHooks.stepTiming(.02);
         sim.step();
       }
-      assertEquals(4, passes);
+      assertEquals(6, passes);
     } finally {
       scheduler.cancelAll();
       DriverStationSim.resetData();

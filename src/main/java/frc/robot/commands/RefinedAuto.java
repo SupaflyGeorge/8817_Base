@@ -148,6 +148,10 @@ public final class RefinedAuto extends Command {
   }
 
   static Command score(Drive drive, Intake intake, IntakeIOSim practice, Vision vision) {
+    return trackAndFeed(drive, intake, practice, vision).withTimeout(6);
+  }
+
+  static Command trackAndFeed(Drive drive, Intake intake, IntakeIOSim practice, Vision vision) {
     return Commands.runEnd(() -> {
       boolean red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
           == DriverStation.Alliance.Red;
@@ -157,7 +161,7 @@ public final class RefinedAuto extends Command {
     }, () -> {
       practice.setScoring(false, false);
       drive.stop();
-    }, drive, intake).withTimeout(6);
+    }, drive, intake);
   }
 
   // The 2026 red origin is a half-turn about field center in blue coordinates.
