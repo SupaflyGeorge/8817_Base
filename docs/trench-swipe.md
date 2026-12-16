@@ -4,8 +4,8 @@ Select **SIM - Trench Double Swipe** under Auto Choices. Use Autonomous directly
 
 | Choreo path | Authored motion | Blue pickup endpoint (m) |
 | --- | --- | --- |
-| TrenchFirst | 7.08 s | (8.06, 4.66) |
-| TrenchSecond | 8.28 s | (8.36, 5.96) |
+| TrenchFirst | 7.08 s | (8.06, 4.85) |
+| TrenchSecond | 8.28 s | (8.32, 5.81) |
 
 Start at (3.48, 7.30) facing downfield. Each pass exits under the depot-side trench, deploys the intake at x = 5.50, stows after the swipe and returns over the bump to (3.10, 5.50). The rear drum spins up on approach. Fuel can leave only after the stationary, power and alignment checks pass.
 
