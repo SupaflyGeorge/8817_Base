@@ -15,7 +15,7 @@ def numeric(obj):
         return [numeric(v) for v in obj]
     return obj
 
-def profile(name, points, cues, vmax, velocities=None):
+def profile(name, points, cues, vmax, velocities=None, offsets=None):
     velocities = velocities or {}
     doc = json.loads((root/'AutoFirstDrive.traj').read_text())
     doc['name'] = name
@@ -65,6 +65,10 @@ def profile(name, points, cues, vmax, velocities=None):
         tick += n
     doc['events'] = [{'name':label, 'from':dict(target=i,targetTimestamp=data['waypoints'][i],
                      offset=dict(exp='0 s', val=0)), 'event':None} for label,i in cues]
+    for event in doc['events']:
+        if event['name'] in (offsets or {}):
+            seconds = offsets[event['name']]
+            event['from']['offset'] = dict(exp=f'{seconds} s', val=seconds)
     doc['snapshot'] = numeric(params)
     print(name,data['waypoints'])
     (root/(name+'.traj')).write_text(json.dumps(doc,indent=2)+'\n')
@@ -75,15 +79,15 @@ if __name__ == '__main__':
         # Blue coordinates. Return facing away from the hub for the rear drum.
         score = (3.10, 5.50, 136)
         profile('TrenchFirst', [(3.48,7.30,0,32), (5.50,7.30,0,35),
-                (7.06,5.88,-30,32), (8.46,4.92,0,63), (*score,0)],
-                [('IntakeOn',1),('IntakeOff',3)], 4.2, {1:(2.35,0,0), 2:(.8,-.58,0)})
-        profile('TrenchSecond', [(*score,38), (3.48,7.30,0,26), (5.50,7.30,0,32),
-                (7.06,6.21,0,38), (8.93,6.04,0,65), (*score,0)],
-                [('IntakeOn',2),('IntakeOff',4)], 4.3, {1:(1.0,0,0), 2:(2.35,0,0), 3:(.85,-.16,0)})
+                (7.04,5.82,-32,49), (8.06,4.66,-31,61), (*score,0)],
+                [('IntakeOn',1),('IntakeOff',3)], 4.2, {1:(2.35,0,0), 2:(.62,-.54,0)}, {'IntakeOff':.26})
+        profile('TrenchSecond', [(*score,38), (3.48,7.30,0,24), (5.50,7.30,0,32),
+                (7.08,6.14,-3,51), (8.36,5.96,-3,62), (*score,0)],
+                [('IntakeOn',2),('IntakeOff',4)], 4.3, {1:(1.0,0,0), 2:(2.35,0,0), 3:(.64,-.09,0)}, {'IntakeOff':.26})
     elif len(sys.argv) == 1:
         profile('CycleDepot', [(3.30,5.96,180,41), (1.105,5.74,180,22), (.955,6.085,180,22),
                                (.795,5.73,180,21), (.655,6.065,180,18), (.64,5.73,180,43), (3.10,5.50,136,0)], [('IntakeOn',0),('IntakeOff',5)], 3)
-        profile('CycleNeutral', [(3.10,5.50,136,57), (6.69,5.50,0,57), (8.32,5.50,0,65),
-                                 (3.10,5.50,136,0)], [('IntakeOn',1),('IntakeOff',2)], 4)
+        profile('CycleNeutral', [(3.10,5.50,136,57), (6.79,5.50,-20,78), (8.35,4.69,-18,65),
+                                 (3.10,5.50,136,0)], [('IntakeOn',1),('IntakeOff',2)], 4, offsets={'IntakeOn':-.28, 'IntakeOff':.40})
     else:
         raise SystemExit('usage: generate_cycle_seeds.py [--trench]')
