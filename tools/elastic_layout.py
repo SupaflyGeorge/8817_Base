@@ -18,7 +18,7 @@ def card(x,y,w,h,title,key,kind='Large Text Display',**props):
     props.update(topic='/SmartDashboard/'+key,period=.1)
     if kind=='Boolean Box':
         props.update(true_color=0xff008269, false_color=0xffa33445,true_icon='Checkmark',false_icon='X')
-        if key in ['8817/Brownout','Hub/Jammed','Match/Warning']:
+        if key in ['8817/Brownout','Hub/Jammed','Match/Warning','Review/Recovery']:
             props.update(true_color=0xffbe3d30,false_color=0xff273851,true_icon='Exclamation Point',false_icon='None')
     cards.append(dict(title=title,x=x*40.0,y=y*40.0,width=w*40.0,height=h*40.0,type=kind,properties=props))
 
@@ -42,9 +42,16 @@ def bar(x,y,w,title,key,maximum):
 tab('Drive')
 row(0,'Phase|Match/Phase|7','Left · s|Match/Seconds|4','Hub active|!Match/OurHubActive','Shift in · s|Match/NextChange','Warning|!Match/Warning|4','Battery · V|8817/Voltage')
 field(0,3,15,9)
-row(3,'Fuel / 50|Hub/Hopper','Scored|Hub/Scored','Feed ready|!Hub/Ready',x=15)
+row(3,'Fuel / 50|Hub/Hopper','Scored|Hub/Scored','Assist ready|!Hub/Ready',x=15)
 row(6,'Fresh pose|!8817/Fresh','Aligned|!Hub/Aligned','Jam|!Hub/Jammed',x=15)
-row(9,'Intake|Hub/Intake','Auto intake|!Hub/AutoIntake','Source|8817/Source',x=15)
+row(9,'Driver cue · SIM|Hub/Cue|10','Auto intake|!Hub/AutoIntake',x=15)
+
+tab('Robot')
+field(0,0,15,9)
+row(0,'Mode|Match/Phase','DS time · s|Match/Seconds','Alliance|8817/Alliance',x=15)
+row(3,'Battery · V|8817/Voltage','CAN · %|8817/CAN','Gyro|!8817/Gyro',x=15)
+row(6,'Speed · m/s|8817/Speed','Yaw · deg|8817/Yaw','Source|8817/Source',x=15)
+row(9,'Inspect|8817/Inspect|20','DS|!8817/DS','Pad|!8817/Pad')
 
 tab('Auto')
 chooser(0,0,15)
@@ -64,7 +71,7 @@ row(6,'Driver Station|!8817/DS','Controller 0|!8817/Pad','Gyro|!8817/Gyro','Fres
 row(9,'Cameras|8817/Cameras','Front left|!8817/Camera0','Rear right|!8817/Camera1','Tags · FL|8817/Tags0','Tags · RR|8817/Tags1','Pose age · ms|8817/AgeMs')
 
 tab('Scoring')
-row(0,'Target range · m|Hub/DistanceMeters','Aim error · deg|Hub/Error','Hood · deg|Hub/HoodDegrees','Exit · m/s|Hub/SimSpeedMps','Aligned|!Hub/Aligned','Feed ready|!Hub/Ready')
+row(0,'Target range · m|Hub/DistanceMeters','Aim error · deg|Hub/Error','Hood · deg|Hub/HoodDegrees','Exit · m/s|Hub/SimSpeedMps','Aligned|!Hub/Aligned','Assist ready|!Hub/Ready')
 bar(0,3,15,'Drum speed · %','Power/DrumPercent',100)
 bar(15,3,15,'Hopper · fuel','Hub/Hopper',50)
 row(6,'Fired|Hub/Shots','Scored|Hub/Scored','Missed|Hub/Missed','Inactive|Match/InactiveFuel','Accuracy · %|Hub/Accuracy','Full|!Hub/Full')
@@ -95,6 +102,12 @@ row(0,'Last local match|Review/Status|10','Score at 20 s|Review/At20','Practice 
 row(3,'Scored · %|Review/Accuracy','Inactive|Review/Inactive','Lowest · V|Review/MinV','Peak · A|Review/PeakA','Travel · m|Review/Distance','Overtime · s|Review/Overtime')
 row(6,'Last auto|Review/Auto|15','Runs|Review/Runs','Two scores|Review/Both','50+ at 20 s|Review/Hit50')
 row(9,'Last auto outcome|Review/Result|10','At 20 s|Cycle/At20','Mean at 20 s|Review/Mean','Time · s|Cycle/Seconds','Min · V|Cycle/MinimumVolts')
+tab('Auto stats')
+row(0,'Routine · last attempt|Review/Auto|15','Outcome|Review/Result|10','Runs|Review/Runs')
+row(3,'Mean at 20 s|Review/Mean','Best at 20 s|Review/Best','50+ by 20|Review/Hit50','60+ by 20|Review/Hit60','Two scores|Review/Both','On time|Review/OnTime')
+row(6,'Last · fuel at 20 s|Review/Last20','Final fuel|Review/Final','Extra fuel|Review/Extra','Time · s|Review/Duration','Overtime · s|Review/ExtraTime','Recovery|!Review/Recovery')
+row(9,'First pickup|Review/First','Second pickup|Review/Second','Lowest · V|Review/Low','Peak · m/s|Review/Peak','50+ and on time|Review/Target|10')
+
 data=json.dumps(layout,indent=2,ensure_ascii=False)+'\n'
 if '--check' in sys.argv:
     assert path.read_text(encoding='utf-8') == data
