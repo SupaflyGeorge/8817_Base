@@ -1,0 +1,1983 @@
+{
+  "version": 1.0,
+  "grid_size": 40,
+  "tabs": [
+    {
+      "name": "Drive",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Phase",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 280.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Match/Phase",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Left · s",
+            "x": 280.0,
+            "y": 0.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Match/Seconds",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Hub active",
+            "x": 440.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Match/OurHubActive",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Shift in · s",
+            "x": 640.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Match/NextChange",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Warning",
+            "x": 840.0,
+            "y": 0.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Match/Warning",
+              "period": 0.1,
+              "true_color": 4290657584,
+              "false_color": 4280760401,
+              "true_icon": "Exclamation Point",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Battery · V",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Voltage",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Estimated field position",
+            "x": 0.0,
+            "y": 120.0,
+            "width": 600.0,
+            "height": 360.0,
+            "type": "Field",
+            "properties": {
+              "field_game": "Rebuilt",
+              "robot_width": 0.9525,
+              "robot_length": 0.8255,
+              "topic": "/SmartDashboard/8817/Field",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Fuel / 50",
+            "x": 600.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Hopper",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Scored",
+            "x": 800.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Scored",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Feed ready",
+            "x": 1000.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Ready",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Fresh pose",
+            "x": 600.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Fresh",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Aligned",
+            "x": 800.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Aligned",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Jam",
+            "x": 1000.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Jammed",
+              "period": 0.1,
+              "true_color": 4290657584,
+              "false_color": 4280760401,
+              "true_icon": "Exclamation Point",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Intake",
+            "x": 600.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Intake",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Auto intake",
+            "x": 800.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/AutoIntake",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Source",
+            "x": 1000.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Source",
+              "period": 0.1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Auto",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Autonomous routine",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 600.0,
+            "height": 120.0,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/SmartDashboard/Auto Choices",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Cycle",
+            "x": 600.0,
+            "y": 0.0,
+            "width": 400.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/Phase",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Alliance",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Alliance",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Estimated field position",
+            "x": 0.0,
+            "y": 120.0,
+            "width": 600.0,
+            "height": 240.0,
+            "type": "Field",
+            "properties": {
+              "field_game": "Rebuilt",
+              "robot_width": 0.9525,
+              "robot_length": 0.8255,
+              "topic": "/SmartDashboard/8817/Field",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "SIM opponent",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Toggle Switch",
+            "properties": {
+              "topic": "/SmartDashboard/Practice/Opponent",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Taken",
+            "x": 200.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Practice/Taken",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Contacts",
+            "x": 400.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Practice/Contacts",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "First pickup",
+            "x": 600.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/FirstSwipe",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Second pickup",
+            "x": 800.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/Neutral",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Scored",
+            "x": 1000.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/Scored",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Run · s",
+            "x": 600.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/Seconds",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Overtime · s",
+            "x": 800.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/Overtime",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Low · V",
+            "x": 1000.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/MinimumVolts",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Leg 2 start · s",
+            "x": 600.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/SecondStart",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Peak · m/s",
+            "x": 800.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/PeakSpeedMps",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "At 20 s",
+            "x": 1000.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/At20",
+              "period": 0.1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Preflight",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Autonomous routine",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 600.0,
+            "height": 120.0,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/SmartDashboard/Auto Choices",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Source",
+            "x": 600.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Source",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Alliance",
+            "x": 800.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Alliance",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Checks",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Checks",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Inspect before enabling",
+            "x": 0.0,
+            "y": 120.0,
+            "width": 800.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Inspect",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Enabled",
+            "x": 800.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Enabled",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FMS",
+            "x": 1000.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FMS",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Driver Station",
+            "x": 0.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/DS",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Controller 0",
+            "x": 200.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Pad",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Gyro",
+            "x": 400.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Gyro",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Fresh pose",
+            "x": 600.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Fresh",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Battery · V",
+            "x": 800.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Voltage",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Brownout",
+            "x": 1000.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Brownout",
+              "period": 0.1,
+              "true_color": 4290657584,
+              "false_color": 4280760401,
+              "true_icon": "Exclamation Point",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Cameras",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Cameras",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Front left",
+            "x": 200.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Camera0",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Rear right",
+            "x": 400.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Camera1",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Tags · FL",
+            "x": 600.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Tags0",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Tags · RR",
+            "x": 800.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Tags1",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Pose age · ms",
+            "x": 1000.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/AgeMs",
+              "period": 0.1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Scoring",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Target range · m",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/DistanceMeters",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Aim error · deg",
+            "x": 200.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Error",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Hood · deg",
+            "x": 400.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/HoodDegrees",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Exit · m/s",
+            "x": 600.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/SimSpeedMps",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Aligned",
+            "x": 800.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Aligned",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Feed ready",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Ready",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Drum speed · %",
+            "x": 0.0,
+            "y": 120.0,
+            "width": 600.0,
+            "height": 120.0,
+            "type": "Number Bar",
+            "properties": {
+              "min_value": 0.0,
+              "max_value": 100.0,
+              "orientation": "horizontal",
+              "divisions": 5,
+              "topic": "/SmartDashboard/Power/DrumPercent",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Hopper · fuel",
+            "x": 600.0,
+            "y": 120.0,
+            "width": 600.0,
+            "height": 120.0,
+            "type": "Number Bar",
+            "properties": {
+              "min_value": 0.0,
+              "max_value": 50.0,
+              "orientation": "horizontal",
+              "divisions": 5,
+              "topic": "/SmartDashboard/Hub/Hopper",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Fired",
+            "x": 0.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Shots",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Scored",
+            "x": 200.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Scored",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Missed",
+            "x": 400.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Missed",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Inactive",
+            "x": 600.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Match/InactiveFuel",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Accuracy · %",
+            "x": 800.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Accuracy",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Full",
+            "x": 1000.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Full",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Mode",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Intake",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Pivot · deg",
+            "x": 200.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Pivot",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Roller · rad/s",
+            "x": 400.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/RollerSpeed",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Roller · A",
+            "x": 600.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/RollerAmps",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Jam",
+            "x": 800.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Jammed",
+              "period": 0.1,
+              "true_color": 4290657584,
+              "false_color": 4280760401,
+              "true_icon": "Exclamation Point",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Auto intake",
+            "x": 1000.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/AutoIntake",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Swerve",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "FL drive",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FL/Drive",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FL steer",
+            "x": 160.0,
+            "y": 0.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FL/Steer",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FL encoder",
+            "x": 320.0,
+            "y": 0.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FL/Encoder",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FL deg",
+            "x": 480.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FL/Angle",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FL m/s",
+            "x": 680.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FL/Speed",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FL drive A",
+            "x": 880.0,
+            "y": 0.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FL/DriveA",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FL steer A",
+            "x": 1040.0,
+            "y": 0.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FL/SteerA",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FR drive",
+            "x": 0.0,
+            "y": 120.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FR/Drive",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FR steer",
+            "x": 160.0,
+            "y": 120.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FR/Steer",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FR encoder",
+            "x": 320.0,
+            "y": 120.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FR/Encoder",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FR deg",
+            "x": 480.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FR/Angle",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FR m/s",
+            "x": 680.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FR/Speed",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FR drive A",
+            "x": 880.0,
+            "y": 120.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FR/DriveA",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FR steer A",
+            "x": 1040.0,
+            "y": 120.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/FR/SteerA",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "BL drive",
+            "x": 0.0,
+            "y": 240.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BL/Drive",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "BL steer",
+            "x": 160.0,
+            "y": 240.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BL/Steer",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "BL encoder",
+            "x": 320.0,
+            "y": 240.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BL/Encoder",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "BL deg",
+            "x": 480.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BL/Angle",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "BL m/s",
+            "x": 680.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BL/Speed",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "BL drive A",
+            "x": 880.0,
+            "y": 240.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BL/DriveA",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "BL steer A",
+            "x": 1040.0,
+            "y": 240.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BL/SteerA",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "BR drive",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BR/Drive",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "BR steer",
+            "x": 160.0,
+            "y": 360.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BR/Steer",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "BR encoder",
+            "x": 320.0,
+            "y": 360.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BR/Encoder",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "BR deg",
+            "x": 480.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BR/Angle",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "BR m/s",
+            "x": 680.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BR/Speed",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "BR drive A",
+            "x": 880.0,
+            "y": 360.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BR/DriveA",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "BR steer A",
+            "x": 1040.0,
+            "y": 360.0,
+            "width": 160.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BR/SteerA",
+              "period": 0.1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Power + CAN",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Source",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Source",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Bus · V",
+            "x": 200.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Voltage",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Brownout",
+            "x": 400.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Brownout",
+              "period": 0.1,
+              "true_color": 4290657584,
+              "false_color": 4280760401,
+              "true_icon": "Exclamation Point",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "SIM total · A",
+            "x": 600.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Power/TotalAmps",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "SIM mech · A",
+            "x": 800.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Power/MechanismAmps",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Auto low · V",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/MinimumVolts",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Battery history · V",
+            "x": 0.0,
+            "y": 120.0,
+            "width": 600.0,
+            "height": 240.0,
+            "type": "Graph",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Voltage",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "roboRIO CAN utilization · %",
+            "x": 600.0,
+            "y": 120.0,
+            "width": 600.0,
+            "height": 240.0,
+            "type": "Graph",
+            "properties": {
+              "topic": "/SmartDashboard/8817/CAN",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Bus off",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/BusOff",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "TX full",
+            "x": 200.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/TxFull",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "TX errors",
+            "x": 400.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/TxErrors",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "RX errors",
+            "x": 600.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/RxErrors",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "CAN · %",
+            "x": 800.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/CAN",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Gyro",
+            "x": 1000.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Gyro",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Vision + nav",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Estimated field position",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 600.0,
+            "height": 480.0,
+            "type": "Field",
+            "properties": {
+              "field_game": "Rebuilt",
+              "robot_width": 0.9525,
+              "robot_length": 0.8255,
+              "topic": "/SmartDashboard/8817/Field",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Fresh pose",
+            "x": 600.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Fresh",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Pose age · ms",
+            "x": 800.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/AgeMs",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Cameras",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Cameras",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Front left",
+            "x": 600.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Camera0",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Rear right",
+            "x": 800.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Camera1",
+              "period": 0.1,
+              "true_color": 4278223465,
+              "false_color": 4288885829,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Speed · m/s",
+            "x": 1000.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Speed",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FL tags",
+            "x": 600.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Tags0",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "RR tags",
+            "x": 800.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Tags1",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Yaw · deg",
+            "x": 1000.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/8817/Yaw",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Navigation",
+            "x": 600.0,
+            "y": 360.0,
+            "width": 400.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Navigation/Status",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Aim · deg",
+            "x": 1000.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Hub/Error",
+              "period": 0.1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Review",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Last local match",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 400.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Status",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Score at 20 s",
+            "x": 400.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/At20",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Practice auto",
+            "x": 600.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Match/AutoPoints",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Total",
+            "x": 800.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Scored",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Fired",
+            "x": 1000.0,
+            "y": 0.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Shots",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Scored · %",
+            "x": 0.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Accuracy",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Inactive",
+            "x": 200.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Inactive",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Lowest · V",
+            "x": 400.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/MinV",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Peak · A",
+            "x": 600.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/PeakA",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Travel · m",
+            "x": 800.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Distance",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Overtime · s",
+            "x": 1000.0,
+            "y": 120.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Overtime",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Last auto",
+            "x": 0.0,
+            "y": 240.0,
+            "width": 600.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Auto",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Runs",
+            "x": 600.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Runs",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Two scores",
+            "x": 800.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Both",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "50+ at 20 s",
+            "x": 1000.0,
+            "y": 240.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Hit50",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Last auto outcome",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 400.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Result",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "At 20 s",
+            "x": 400.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/At20",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Mean at 20 s",
+            "x": 600.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Review/Mean",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Time · s",
+            "x": 800.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/Seconds",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Min · V",
+            "x": 1000.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Cycle/MinimumVolts",
+              "period": 0.1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

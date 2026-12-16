@@ -86,6 +86,8 @@ public final class RefinedAuto extends Command {
     }
     try {
       chooser.addOption("SIM - Depot + Neutral", new AdaptiveCycle(drive, sim, intake, practice, vision).command());
+      chooser.addOption("SIM - Depot + Neutral (94% pickup)",
+          new AdaptiveCycle(drive, sim, intake, practice, vision, false, .94).command());
     } catch (RuntimeException ex) {
       DriverStation.reportError("Depot + Neutral unavailable - " + ex.getMessage(), false);
     }

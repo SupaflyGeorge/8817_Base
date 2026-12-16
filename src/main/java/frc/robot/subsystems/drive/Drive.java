@@ -400,6 +400,11 @@ public class Drive extends SubsystemBase {
     return output;
   }
 
+  public record Health(boolean drive, boolean steer, boolean encoder,
+      double driveAmps, double steerAmps, double angle, double speed) {}
+  public Health health(int index) { return modules[index].health(); }
+  public boolean gyroOnline() { return gyroInputs.connected; }
+
   /** Returns the current odometry pose. */
   @AutoLogOutput(key = "Odometry/Robot")
   public Pose2d getPose() {

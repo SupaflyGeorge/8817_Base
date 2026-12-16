@@ -26,6 +26,8 @@ final class AdaptiveCycle {
   private final Vision vision;
   private final RefinedAuto first, secondRoute;
   private final boolean trench;
+  private final double captureScale;
+  int firstPickup() { return firstCount; }
   // Hub tracking continues settling with a stationary feed gate after this hold.
   private static final double SHORT_HOLD = .14;
   private final Pose2d scoringPose;
@@ -34,7 +36,8 @@ final class AdaptiveCycle {
   private final double firstDuration;
   double firstDuration() { return firstDuration; }
   private double minVolts, minAt;
-  private int firstCount, secondCount;
+  private int firstCount, secondCount, at20, firstPoints;
+  private int runs, both, hit50, total;
   private String phase;
   private boolean red, recovered;
 
@@ -44,6 +47,12 @@ final class AdaptiveCycle {
 
   AdaptiveCycle(Drive drive, MapleDriveSim sim, Intake intake, IntakeIOSim io, Vision vision,
       boolean trench) {
+    this(drive, sim, intake, io, vision, trench, 1.0);
+  }
+
+  AdaptiveCycle(Drive drive, MapleDriveSim sim, Intake intake, IntakeIOSim io, Vision vision,
+      boolean trench, double captureScale) {
+    this.captureScale = captureScale;
     this.trench = trench;
     this.drive = drive;
     this.sim = sim;
@@ -66,7 +75,7 @@ final class AdaptiveCycle {
         .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
     double off = leg.cues().stream().filter(c -> c.name().equals("IntakeOff"))
         .mapToDouble(RefinedAuto.Cue::time).findFirst().orElse(-1);
-    var timing = leg.timing().fastTransit(on, off, drive.getMaxLinearSpeedMetersPerSec());
+    var timing = leg.timing().fastTransit(on, off, drive.getMaxLinearSpeedMetersPerSec(), captureScale);
     var cues = leg.cues().stream().map(c -> new RefinedAuto.Cue(timing.eventTime(c.time()), c.name())).toList();
     return new RefinedAuto.Leg(leg.name(), timing, leg.poses(), cues);
   }
@@ -93,7 +102,11 @@ final class AdaptiveCycle {
       minVolts = sim.cycleMinimumVolts();
       minAt = timer.get();
     }
+    if (timer.get() <= 20) at20 = io.points();
+    SmartDashboard.putNumber("Cycle/At20", at20);
+    Logger.recordOutput("Cycle/At20", at20);
     peakSpeed = Math.max(peakSpeed, sim.fieldVelocity().getNorm());
+    SmartDashboard.putNumber("Cycle/PeakSpeedMps", Math.round(100 * peakSpeed) / 100.0);
     Logger.recordOutput("Cycle/PeakSpeedMps", peakSpeed);
     Logger.recordOutput("Cycle/SecondStart", departure);
     Logger.recordOutput("Cycle/Overtime", Math.max(0, timer.get() - 20));
@@ -126,9 +139,11 @@ final class AdaptiveCycle {
   private Command unload(boolean second) {
     return Commands.runOnce(() -> {
       intake.set(Intake.Mode.STOW);
-      io.setEarlySpin(false);
-      if (second) secondCount = intake.count();
-      else firstCount = Math.max(0, intake.count() - 8);
+      // Leave the drum enabled through final yaw correction. Feed still requires five stable samples.
+      if (second) {
+        firstPoints = io.points();
+        secondCount = intake.count();
+      } else firstCount = Math.max(0, intake.count() - 8);
     }).andThen(Navigation.approach(drive, scoringPose, () -> false)
         .withTimeout(2.0).beforeStarting(() -> {
           io.setScoring(false, false);
@@ -168,7 +183,7 @@ final class AdaptiveCycle {
       minVolts = io.busVolts();
       recovered = false;
       phase = trench ? "Trench first" : "Depot";
-      firstCount = secondCount = 0;
+      firstCount = secondCount = firstPoints = at20 = 0;
       intake.set(Intake.Mode.STOW);
       io.startDepot();
     }).andThen(unload(false)).andThen(second)
@@ -182,6 +197,19 @@ final class AdaptiveCycle {
           phase = interrupted ? "Cancelled"
               : !io.finishedFeeding() ? "Incomplete" : secondCount == 0 ? "Empty second pickup" : "Complete";
           publish();
+          boolean twoScores = firstPoints > 0 && io.points() > firstPoints && io.finishedFeeding();
+          if (!interrupted) {
+            runs++;
+            if (twoScores) both++;
+            if (at20 >= 50) hit50++;
+            total += at20;
+          }
+          SmartDashboard.putString("Review/Auto", trench ? "Trench Double Swipe" : captureScale == .94 ? "Depot + Neutral (94%)" : "Depot + Neutral");
+          SmartDashboard.putNumber("Review/Runs", runs);
+          SmartDashboard.putNumber("Review/Both", both);
+          SmartDashboard.putNumber("Review/Hit50", hit50);
+          SmartDashboard.putNumber("Review/Mean", runs == 0 ? 0 : (double) total / runs);
+          SmartDashboard.putString("Review/Result", phase);
           System.out.printf("FULL departure=%.2f peak=%.2f overtime=%.2f%n",
               departure, peakSpeed, Math.max(0, timer.get() - 20));
           System.out.printf("CYCLE trench=%s red=%s phase=%s first=%d neutral=%d score=%d shots=%d time=%.2f minV=%.2f at=%.2f recovery=%s%n",

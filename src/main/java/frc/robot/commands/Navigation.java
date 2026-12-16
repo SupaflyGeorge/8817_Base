@@ -28,6 +28,8 @@ public final class Navigation {
   private Navigation() {}
 
   public enum Goal {
+    TRENCH(3.27, 7.30, 0),
+    BUMP(3.21, 5.53, 0),
     DEPOT(1.20, 5.96, 180),
     OUTPOST(1.15, 1.00, 180),
     SCORE(2.30, 5.35, 150),

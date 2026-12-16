@@ -127,6 +127,11 @@ public final class MapleDriveSim implements GyroIO {
     return new edu.wpi.first.math.geometry.Translation2d(v.vxMetersPerSecond, v.vyMetersPerSecond);
   }
 
+  /** Field-frame contact impulse from a simulated opponent, in N s. */
+  public void contact(double x, double y) {
+    model.applyImpulse(new org.dyn4j.geometry.Vector2(x, y));
+  }
+
   public Pose2d pose() {
     return model.getSimulatedDriveTrainPose();
   }

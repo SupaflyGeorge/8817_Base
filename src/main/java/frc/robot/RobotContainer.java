@@ -44,6 +44,10 @@ public class RobotContainer {
   // Subsystems
   private final Drive drive;
   private MapleDriveSim sim;
+  private final MatchPanel panel;
+  private boolean autoIntake;
+  private double collectUntil, nextScan;
+  public void updatePanel() { panel.update(); }
   private frc.robot.subsystems.intake.SimMatch match;
 
   public void tickMatch() {
@@ -171,8 +175,10 @@ public class RobotContainer {
     // Set up auto routines
     autoChooser = new LoggedDashboardChooser<>("Auto Choices", AutoBuilder.buildAutoChooser());
 
+    IntakeIOSim scoring = null;
     if (sim != null) {
       var practice = new IntakeIOSim(sim::pose);
+      scoring = practice;
       practice.setChassis(sim::pose3d, sim::fieldVelocity);
       practice.setRedAlliance(() -> DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
           == DriverStation.Alliance.Red);
@@ -198,8 +204,17 @@ public class RobotContainer {
         Logger.recordOutput("Simulation/HubTracking", hubPlan != null && solution.valid());
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("Hub/DistanceMeters", solution.distance());
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putBoolean("Hub/VisionFresh", vision.hasRecentPose());
+        double now = edu.wpi.first.wpilibj.Timer.getFPGATimestamp();
+        if (!teleop || shoot || clearing) collectUntil = 0;
+        else if (autoIntake && !intake.full() && !intake.jammed() && now >= nextScan) {
+          nextScan = now + .06;
+          if (MatchPanel.fuelAhead(drive.getPose(), practice.fieldPieces())) collectUntil = now + .40;
+        }
+        boolean automatic = autoIntake && now < collectUntil && !intake.jammed();
+        edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putBoolean("Hub/AutoIntake", autoIntake);
+        edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("Hub/Error", Math.toDegrees(solution.errorRad()));
         if (clearing) intake.set(Intake.Mode.REVERSE);
-        else if (teleop && controller.getLeftTriggerAxis() > 0.5) intake.set(Intake.Mode.COLLECT);
+        else if (teleop && !shoot && !intake.full() && (automatic || controller.getLeftTriggerAxis() > 0.5)) intake.set(Intake.Mode.COLLECT);
         else intake.set(Intake.Mode.STOW);
       }, () -> {
         hubPlan = null;
@@ -241,6 +256,7 @@ public class RobotContainer {
         "Drive SysId (Dynamic Reverse)", drive.sysIdDynamic(SysIdRoutine.Direction.kReverse));
 
     // Configure the button bindings
+    panel = new MatchPanel(drive, vision, match, scoring, sim);
     configureButtonBindings();
   }
 
@@ -264,6 +280,14 @@ public class RobotContainer {
     if (sim != null) {
       edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.setDefaultNumberArray(
           Navigation.OBSTACLES, new double[0]);
+      controller.leftStick().and(this::driverEnabled).onTrue(
+          Navigation.to(drive, Navigation.Goal.SCORE, this::overrideNavigation));
+      controller.povUpRight().and(this::driverEnabled).onTrue(
+          Navigation.to(drive, Navigation.Goal.TRENCH, this::overrideNavigation));
+      controller.povUpLeft().and(this::driverEnabled).onTrue(
+          Navigation.to(drive, Navigation.Goal.BUMP, this::overrideNavigation));
+      controller.povDownRight().and(this::driverEnabled).onTrue(
+          Commands.runOnce(() -> autoIntake = !autoIntake));
       controller.povRight().and(this::driverEnabled).and(this::practiceMode).whileTrue(
           Commands.runEnd(
               () -> drive.runVelocity(new edu.wpi.first.math.kinematics.ChassisSpeeds(0, 0, -1.5)),

@@ -38,7 +38,7 @@ final class BenchmarkTiming {
   }
 
   /** Faster travel outside collection. Scale time, velocity, acceleration and marker times together. */
-  BenchmarkTiming fastTransit(double on, double off, double wheelLimit) {
+  BenchmarkTiming fastTransit(double on, double off, double wheelLimit, double captureScale) {
     var result = authored(path);
     var nodes = path.samples();
     if (on < 0 || off <= on || off > duration()) return result;
@@ -56,7 +56,8 @@ final class BenchmarkTiming {
       // Blend into the original pickup speed when the intake deploys in motion.
       double blend = Math.min(1, Math.max(0, (on - s.t) / .60));
       double rate = s.t >= off ? inbound : 1 + blend * (outbound - 1);
-      result.rates[i] = Math.max(1, rate);
+      double inside = Math.max(0, Math.min(1, Math.min(s.t - on, off - s.t) / .4));
+      result.rates[i] = Math.max(1, rate) * (1 + inside * (captureScale - 1));
       if (i > 0) result.timestamps[i] = result.timestamps[i-1]
           + 2 * (s.t - nodes.get(i-1).t) / (result.rates[i-1] + result.rates[i]);
     }

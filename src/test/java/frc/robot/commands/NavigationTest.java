@@ -86,7 +86,7 @@ class NavigationTest {
       tick(sim);
       assertFalse(command.isScheduled());
       assertEquals("Blocked", SmartDashboard.getString("Navigation/Status", ""));
-      assertEquals(8, passes);
+      assertEquals(2 * Navigation.Goal.values().length, passes);
       SmartDashboard.putNumberArray(Navigation.OBSTACLES, new double[0]);
       DriverStationSim.setAllianceStationId(AllianceStationID.Blue1);
       DriverStationSim.notifyNewData();

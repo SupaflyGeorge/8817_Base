@@ -26,6 +26,10 @@ public final class SimMatch {
   private double start = -1, landingUntil, previousZ;
   private boolean redWon, decided, lastStart, lastBack, lifted;
   private int autoPoints;
+  private boolean readyLast;
+  private double readyUntil;
+  public String phase() { return clock.phase(); }
+  public boolean active() { return sim.hubActive(); }
   private MatchClock clock = MatchClock.at(-1, false);
 
   public SimMatch(IntakeIOSim sim, Intake intake, Drive drive, XboxController pad,
@@ -118,6 +122,11 @@ public final class SimMatch {
         Math.abs(z - previousZ) * 25 + Math.abs(force) / 360.0);
     previousZ = z;
     if (warning && (int) (now * 6) % 2 == 0) rumble = Math.max(rumble, 0.65);
+    boolean ready = enabled && driver() && active && sim.ready() && intake.count() > 0
+        && !intake.jammed() && pad.getRightTriggerAxis() > .5;
+    if (ready && !readyLast && now > readyUntil + .6) readyUntil = now + .16;
+    readyLast = ready;
+    if (now < readyUntil && driver()) rumble = Math.max(.65, rumble);
     if (!enabled) rumble = 0;
     pad.setRumble(GenericHID.RumbleType.kBothRumble, rumble);
     SmartDashboard.putString("Match/Phase", clock.phase());
