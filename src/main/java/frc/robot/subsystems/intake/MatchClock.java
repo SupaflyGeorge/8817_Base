@@ -4,6 +4,11 @@ package frc.robot.subsystems.intake;
 public record MatchClock(String phase, double remaining, double next, boolean auto,
     boolean teleop, boolean blue, boolean red, boolean blueGrace, boolean redGrace,
     boolean blueWarning, boolean redWarning) {
+  static MatchClock waiting() {
+    return new MatchClock("Waiting for teleop", 0, 0, false, false,
+        false, false, false, false, false, false);
+  }
+
   static MatchClock overtime() {
     return both("Auto overtime", 0, true, false);
   }
