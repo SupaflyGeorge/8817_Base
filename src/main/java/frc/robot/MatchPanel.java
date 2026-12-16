@@ -20,9 +20,16 @@ final class MatchPanel {
   private static final String[] corners = {"FL","FR","BL","BR"};
   private final Summary summary = new Summary();
   private double last, overtime, began;
+  private static void number(String key, double value) {
+    putNumber(key, Math.rint(value * 100) / 100);
+  }
   private boolean wasAuto;
+  private SimOpponent opponent;
+  private final MapleDriveSim chassis;
 
-  MatchPanel(Drive drive, Vision vision, SimMatch match, IntakeIOSim sim) {
+  MatchPanel(Drive drive, Vision vision, SimMatch match, IntakeIOSim sim, MapleDriveSim chassis) {
+    this.chassis = chassis;
+    if (sim != null) setDefaultBoolean("Practice/Opponent", false);
     this.drive = drive;
     this.vision = vision;
     this.match = match;
@@ -78,29 +85,44 @@ final class MatchPanel {
     boolean auto = phase.equals("Auto");
     if (auto && !wasAuto) {
       summary.begin();
+      opponent = getBoolean("Practice/Opponent", false) ? new SimOpponent() : null;
+      field.getObject("Opponent").setPoses(java.util.List.of());
+      number("Practice/Taken", 0);
+      number("Practice/Contacts", 0);
       overtime = 0;
       began = Timer.getFPGATimestamp();
     }
     if (phase.equals("Auto overtime")) overtime = Math.max(0, Timer.getFPGATimestamp() - began - 20);
+    if (opponent != null && (auto || phase.equals("Auto overtime") || match.driver() && !match.practice())) {
+      boolean red = DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue) == DriverStation.Alliance.Red;
+      opponent.step(chassis, sim, Timer.getFPGATimestamp() - began, red);
+      field.getObject("Opponent").setPose(opponent.pose());
+      number("Practice/Taken", opponent.held());
+      number("Practice/Contacts", opponent.contacts());
+      Logger.recordOutput("Simulation/Opponent", opponent.pose());
+    }
+    boolean leavingAuto = wasAuto && !auto;
     wasAuto = auto;
     if (!summary.running) return;
-    if (auto) summary.at20 = sim.points();
+    if (auto || (leavingAuto && Timer.getFPGATimestamp() - began <= 20)) summary.at20 = sim.points();
     if (!phase.equals("Practice")) {
       summary.sample(pose, volts, sim.supplyAmps(), sim.points(), sim.shots(), sim.inactiveFuel());
     }
     if (phase.equals("Final") || phase.equals("Practice")) {
       summary.running = false;
+      opponent = null;
+      field.getObject("Opponent").setPoses(java.util.List.of());
       String status = phase.equals("Final") ? "Final" : "Interrupted";
       putString("Review/Status", status);
-      putNumber("Review/Overtime", overtime);
-      putNumber("Review/At20", summary.at20);
-      putNumber("Review/Scored", summary.scored);
-      putNumber("Review/Shots", summary.shots);
-      putNumber("Review/Inactive", summary.inactive);
-      putNumber("Review/MinV", summary.min);
-      putNumber("Review/PeakA", summary.peak);
-      putNumber("Review/Distance", summary.distance);
-      putNumber("Review/Accuracy", summary.shots == 0 ? 0 : Math.round(100.0 * summary.scored / summary.shots));
+      number("Review/Overtime", overtime);
+      number("Review/At20", summary.at20);
+      number("Review/Scored", summary.scored);
+      number("Review/Shots", summary.shots);
+      number("Review/Inactive", summary.inactive);
+      number("Review/MinV", summary.min);
+      number("Review/PeakA", summary.peak);
+      number("Review/Distance", summary.distance);
+      number("Review/Accuracy", summary.shots == 0 ? 0 : Math.round(100.0 * summary.scored / summary.shots));
       Logger.recordOutput("Review/Result", status + " " + summary.report());
       System.out.println("8817 " + status + " " + summary.report());
     }
@@ -115,9 +137,9 @@ final class MatchPanel {
     last = now;
     field.setRobotPose(pose);
     var speed = drive.getChassisSpeeds();
-    putNumber("8817/Speed", Math.hypot(speed.vxMetersPerSecond, speed.vyMetersPerSecond));
-    putNumber("8817/Yaw", pose.getRotation().getDegrees());
-    putNumber("8817/Voltage", volts);
+    number("8817/Speed", Math.hypot(speed.vxMetersPerSecond, speed.vyMetersPerSecond));
+    number("8817/Yaw", pose.getRotation().getDegrees());
+    number("8817/Voltage", volts);
     putString("8817/Alliance", DriverStation.getAlliance().map(Enum::name).orElse("Unknown"));
     putBoolean("8817/DS", DriverStation.isDSAttached());
     putBoolean("8817/Pad", DriverStation.isJoystickConnected(0));
@@ -126,15 +148,19 @@ final class MatchPanel {
     putBoolean("8817/Gyro", drive.gyroOnline());
     putBoolean("8817/Brownout", RobotController.isBrownedOut());
     var can = RobotController.getCANStatus();
-    putNumber("8817/CAN", can.percentBusUtilization * 100);
-    putNumber("8817/BusOff", can.busOffCount);
-    putNumber("8817/TxFull", can.txFullCount);
-    putNumber("8817/TxErrors", can.transmitErrorCount);
-    putNumber("8817/RxErrors", can.receiveErrorCount);
+    number("8817/CAN", can.percentBusUtilization * 100);
+    number("8817/BusOff", can.busOffCount);
+    number("8817/TxFull", can.txFullCount);
+    number("8817/TxErrors", can.transmitErrorCount);
+    number("8817/RxErrors", can.receiveErrorCount);
     var warnings = new ArrayList<String>();
     if (!DriverStation.isDSAttached()) warnings.add("DS");
     if (!DriverStation.isJoystickConnected(0)) warnings.add("Pad");
     if (DriverStation.getAlliance().isEmpty()) warnings.add("Alliance");
+    String chosen = getString("Auto Choices/selected", "");
+    if (chosen.isBlank()) chosen = getString("Auto Choices/active", "");
+    if (chosen.isBlank() || chosen.equalsIgnoreCase("None")) warnings.add("Select auto");
+    if (chosen.contains("SysId") || chosen.contains("Characterization")) warnings.add("Test auto");
     if (!drive.gyroOnline()) warnings.add("Gyro");
     if (!Double.isFinite(volts) || volts < 10 || RobotController.isBrownedOut()) warnings.add("Battery");
     if (can.percentBusUtilization > .85 || can.busOffCount > 0 || can.txFullCount > 0
@@ -145,19 +171,19 @@ final class MatchPanel {
       putBoolean(key + "Drive", h.drive());
       putBoolean(key + "Steer", h.steer());
       putBoolean(key + "Encoder", h.encoder());
-      putNumber(key + "Angle", h.angle());
-      putNumber(key + "Speed", h.speed());
-      putNumber(key + "DriveA", h.driveAmps());
-      putNumber(key + "SteerA", h.steerAmps());
+      number(key + "Angle", h.angle());
+      number(key + "Speed", h.speed());
+      number(key + "DriveA", h.driveAmps());
+      number(key + "SteerA", h.steerAmps());
       if (!h.drive() || !h.steer() || !h.encoder()) warnings.add(corners[i]);
     }
-    putNumber("8817/Cameras", vision.cameraCount());
-    putNumber("8817/AgeMs", vision.ageMs());
+    number("8817/Cameras", vision.cameraCount());
+    number("8817/AgeMs", vision.ageMs());
     putBoolean("8817/Fresh", vision.hasRecentPose());
     if (vision.cameraCount() == 0 || !vision.hasRecentPose()) warnings.add("Vision");
     for (int i = 0; i < vision.cameraCount(); i++) {
       putBoolean("8817/Camera" + i, vision.connected(i));
-      putNumber("8817/Tags" + i, vision.visibleTags(i));
+      number("8817/Tags" + i, vision.visibleTags(i));
       if (!vision.connected(i)) warnings.add("Cam" + i);
     }
     if (sim == null) warnings.add("No mechanism IO");
@@ -165,7 +191,7 @@ final class MatchPanel {
     putBoolean("8817/Checks", warnings.isEmpty());
     putString("8817/Inspect", warnings.isEmpty() ? "Checks OK" : String.join(" / ", warnings));
     if (sim == null) {
-      putNumber("Match/Seconds", DriverStation.getMatchTime());
+      number("Match/Seconds", DriverStation.getMatchTime());
       putString("Match/Phase", DriverStation.isDisabled() ? "Disabled" : DriverStation.isAutonomous() ? "Auto" : "Driver");
     }
   }

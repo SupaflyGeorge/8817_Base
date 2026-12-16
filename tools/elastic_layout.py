@@ -49,7 +49,9 @@ row(9,'Intake|Hub/Intake','Auto intake|!Hub/AutoIntake','Source|8817/Source',x=1
 tab('Auto')
 chooser(0,0,15)
 row(0,'Cycle|Cycle/Phase|10','Alliance|8817/Alliance',x=15)
-field(0,3,15,9)
+field(0,3,15,6)
+card(0,9,5,3,'SIM opponent','Practice/Opponent','Toggle Switch')
+row(9,'Taken|Practice/Taken','Contacts|Practice/Contacts',x=5)
 row(3,'First pickup|Cycle/FirstSwipe','Second pickup|Cycle/Neutral','Scored|Cycle/Scored',x=15)
 row(6,'Run · s|Cycle/Seconds','Overtime · s|Cycle/Overtime','Low · V|Cycle/MinimumVolts',x=15)
 row(9,'Leg 2 start · s|Cycle/SecondStart','Peak · m/s|Cycle/PeakSpeedMps','At 20 s|Cycle/At20',x=15)
@@ -86,6 +88,7 @@ row(0,'Fresh pose|!8817/Fresh','Pose age · ms|8817/AgeMs','Cameras|8817/Cameras
 row(3,'Front left|!8817/Camera0','Rear right|!8817/Camera1','Speed · m/s|8817/Speed',x=15)
 row(6,'FL tags|8817/Tags0','RR tags|8817/Tags1','Yaw · deg|8817/Yaw',x=15)
 row(9,'Navigation|Navigation/Status|10','Aim · deg|Hub/Error',x=15)
+
 
 tab('Review')
 row(0,'Last local match|Review/Status|10','Score at 20 s|Review/At20','Practice auto|Match/AutoPoints','Total|Review/Scored','Fired|Review/Shots')

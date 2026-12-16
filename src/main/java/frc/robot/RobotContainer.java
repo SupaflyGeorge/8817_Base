@@ -46,7 +46,7 @@ public class RobotContainer {
   private MapleDriveSim sim;
   private final MatchPanel panel;
   private boolean autoIntake;
-  private double collectUntil;
+  private double collectUntil, nextScan;
   public void updatePanel() { panel.update(); }
   private frc.robot.subsystems.intake.SimMatch match;
 
@@ -206,8 +206,10 @@ public class RobotContainer {
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putBoolean("Hub/VisionFresh", vision.hasRecentPose());
         double now = edu.wpi.first.wpilibj.Timer.getFPGATimestamp();
         if (!teleop || shoot || clearing) collectUntil = 0;
-        else if (autoIntake && !intake.full() && !intake.jammed()
-            && MatchPanel.fuelAhead(drive.getPose(), practice.fieldPieces())) collectUntil = now + .40;
+        else if (autoIntake && !intake.full() && !intake.jammed() && now >= nextScan) {
+          nextScan = now + .06;
+          if (MatchPanel.fuelAhead(drive.getPose(), practice.fieldPieces())) collectUntil = now + .40;
+        }
         boolean automatic = autoIntake && now < collectUntil && !intake.jammed();
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putBoolean("Hub/AutoIntake", autoIntake);
         edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("Hub/Error", Math.toDegrees(solution.errorRad()));
@@ -254,7 +256,7 @@ public class RobotContainer {
         "Drive SysId (Dynamic Reverse)", drive.sysIdDynamic(SysIdRoutine.Direction.kReverse));
 
     // Configure the button bindings
-    panel = new MatchPanel(drive, vision, match, scoring);
+    panel = new MatchPanel(drive, vision, match, scoring, sim);
     configureButtonBindings();
   }
 

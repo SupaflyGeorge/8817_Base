@@ -53,7 +53,7 @@ final class MechanismPower {
     else if (speed > previousSpeed + .01 || stationary) braking = false;
     previousSpeed = speed;
     boolean spin = requested && volts >= FLOOR && (stationary
-        || (early && braking && speed <= 1.6 && Math.abs(omega) <= .35));
+        || (early && (braking || speed <= .30) && speed <= 1.6 && Math.abs(omega) <= 1.25));
     double base = rollerAmps + (pivotMoving ? 12 : 0) + (feederTime > 0 ? 10 : 0);
     feederTime = Math.max(0, feederTime - IntakeIOSim.DT);
     // Leave 0.35 V margin against delayed drive current. Do not credit regen.

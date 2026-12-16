@@ -104,9 +104,9 @@ final class AdaptiveCycle {
     }
     if (timer.get() <= 20) at20 = io.points();
     SmartDashboard.putNumber("Cycle/At20", at20);
-    SmartDashboard.putNumber("Cycle/PeakSpeedMps", peakSpeed);
     Logger.recordOutput("Cycle/At20", at20);
     peakSpeed = Math.max(peakSpeed, sim.fieldVelocity().getNorm());
+    SmartDashboard.putNumber("Cycle/PeakSpeedMps", Math.round(100 * peakSpeed) / 100.0);
     Logger.recordOutput("Cycle/PeakSpeedMps", peakSpeed);
     Logger.recordOutput("Cycle/SecondStart", departure);
     Logger.recordOutput("Cycle/Overtime", Math.max(0, timer.get() - 20));
@@ -139,12 +139,11 @@ final class AdaptiveCycle {
   private Command unload(boolean second) {
     return Commands.runOnce(() -> {
       intake.set(Intake.Mode.STOW);
-      io.setEarlySpin(false);
+      // Leave the drum enabled through final yaw correction. Feed still requires five stable samples.
       if (second) {
         firstPoints = io.points();
         secondCount = intake.count();
-      }
-      else firstCount = Math.max(0, intake.count() - 8);
+      } else firstCount = Math.max(0, intake.count() - 8);
     }).andThen(Navigation.approach(drive, scoringPose, () -> false)
         .withTimeout(2.0).beforeStarting(() -> {
           io.setScoring(false, false);
@@ -205,7 +204,7 @@ final class AdaptiveCycle {
             if (at20 >= 50) hit50++;
             total += at20;
           }
-          SmartDashboard.putString("Review/Auto", trench ? "Trench Double Swipe" : "Depot + Neutral");
+          SmartDashboard.putString("Review/Auto", trench ? "Trench Double Swipe" : captureScale == .94 ? "Depot + Neutral (94%)" : "Depot + Neutral");
           SmartDashboard.putNumber("Review/Runs", runs);
           SmartDashboard.putNumber("Review/Both", both);
           SmartDashboard.putNumber("Review/Hit50", hit50);

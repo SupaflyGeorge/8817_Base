@@ -279,13 +279,49 @@
             "x": 0.0,
             "y": 120.0,
             "width": 600.0,
-            "height": 360.0,
+            "height": 240.0,
             "type": "Field",
             "properties": {
               "field_game": "Rebuilt",
               "robot_width": 0.9525,
               "robot_length": 0.8255,
               "topic": "/SmartDashboard/8817/Field",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "SIM opponent",
+            "x": 0.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Toggle Switch",
+            "properties": {
+              "topic": "/SmartDashboard/Practice/Opponent",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Taken",
+            "x": 200.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Practice/Taken",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Contacts",
+            "x": 400.0,
+            "y": 360.0,
+            "width": 200.0,
+            "height": 120.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Practice/Contacts",
               "period": 0.1
             }
           },

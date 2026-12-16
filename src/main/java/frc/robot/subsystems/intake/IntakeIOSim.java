@@ -23,6 +23,10 @@ public final class IntakeIOSim implements IntakeIO {
 
   public void setClock(MatchClock state) { clock = state; }
   public boolean hubActive() { return field.red() ? clock.red() : clock.blue(); }
+  boolean takeOpponentFuel(Pose2d opponent) {
+    return field.active() && field.collect(opponent, pieces) != null;
+  }
+
   public int points() { return scored; }
   public int inactiveFuel() { return inactive; }
 

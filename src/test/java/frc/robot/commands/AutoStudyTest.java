@@ -28,7 +28,7 @@ class AutoStudyTest {
     var file = Path.of("build", "study", name + ".csv");
     Files.createDirectories(file.getParent());
     try (var out = Files.newBufferedWriter(file)) {
-      out.write("scenario,route,red,scale,first,second,at20,final,shots,seconds,minV,contact,recovery,complete\n");
+      out.write("scenario,route,red,scale,first,second,at20,final,shots,seconds,minV,contacts,taken,recovery,complete\n");
       var sim = new MapleDriveSim(new Pose2d());
       var drive = new Drive(sim, sim.module(0), sim.module(1), sim.module(2), sim.module(3));
       drive.periodic();
@@ -52,7 +52,7 @@ class AutoStudyTest {
         var cycle = new AdaptiveCycle(drive, sim, intake, io, vision, trench, scale);
         var command = cycle.command();
         scheduler.schedule(command);
-        boolean hit = false;
+        var opponent = new SimOpponent();
         int at20 = 0, step = 0;
         for (; step <= 1500 && command.isScheduled(); step++) {
           double t = .02 * step;
@@ -62,14 +62,7 @@ class AutoStudyTest {
             sim.placeForAuto(sim.pose().transformBy(delta));
           }
           vision.simulateDropout(scenario == 2 && (t >= 5.7 && t < 7.6 || t >= 15 && t < 17));
-          if (scenario == 4 && !hit) {
-            // A crossing opponent intercepts the return at the neutral-side edge of the bump.
-            var p = red ? RefinedAuto.flip(sim.pose()) : sim.pose();
-            if (p.getX() > 5.7 && p.getX() < 6.3 && sim.fieldVelocity().getX() * (red ? -1 : 1) < -1) {
-              sim.contact(0, red ? -94 : 94);
-              hit = true;
-            }
-          }
+          if (scenario == 4) opponent.step(sim, io, t, red);
           scheduler.run();
           if (step <= 1000) at20 = io.points();
           if (!command.isScheduled()) break;
@@ -78,9 +71,9 @@ class AutoStudyTest {
         }
         boolean done = !command.isScheduled() && cycle.neutralCount() > 0 && io.finishedFeeding();
         command.cancel();
-        String row = String.format(Locale.ROOT,"%s,%s,%s,%.2f,%d,%d,%d,%d,%d,%.2f,%.3f,%s,%s,%s",
+        String row = String.format(Locale.ROOT,"%s,%s,%s,%.2f,%d,%d,%d,%d,%d,%.2f,%.3f,%d,%d,%s,%s",
             name, trench ? "trench" : "depot", red, scale, cycle.firstPickup(), cycle.neutralCount(),
-            at20, io.points(), io.shots(), step*.02, sim.cycleMinimumVolts(), hit, cycle.recovered(), done);
+            at20, io.points(), io.shots(), step*.02, sim.cycleMinimumVolts(), opponent.contacts(), opponent.held(), cycle.recovered(), done);
         out.write(row + "\n");
         out.flush();
         System.out.println("STUDY " + row);
